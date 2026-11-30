@@ -9,6 +9,10 @@ services:
       # movimientosunidades y gestionagricola, que no figuraban en la tabla.
       - "1009:80"
     env_file: .env
+    # default: la red propia del proyecto (sin listarla, Docker la saca al
+    # agregar otra). correo: la red externa del relay interno de mails
+    # (SMTP_SERVER=notificador); la crea el stack del relay, no este.
+    networks: [default, correo]
     volumes:
       # Bind mount al disco de datos, nunca un volumen con nombre: esos viven
       # en /var/lib/docker, o sea en el disco raiz, y quedan fuera del backup
@@ -33,3 +37,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+networks:
+  correo:
+    external: true

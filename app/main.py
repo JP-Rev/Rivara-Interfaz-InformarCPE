@@ -169,7 +169,8 @@ async def _informar_visec_solo() -> None:
 def _avisar_rechazos_visec(resumen: dict, cuantas: int) -> None:
     """Solo avisa cuando Visec rechaza algo: un mail cada 15 minutos con "todo
     bien" sería ruido y dejaría de leerse."""
-    if problemas_correo():
+    if problemas := problemas_correo():
+        log.warning("No se avisan los rechazos de Visec por mail: %s", "; ".join(problemas))
         return
     rechazadas = [(ctg, d) for ctg, d in visec_api.estado().items()
                   if d.get("estado") == visec_api.RECHAZADA]
@@ -188,7 +189,8 @@ def _avisar_rechazos_visec(resumen: dict, cuantas: int) -> None:
 
 
 def _avisar_corrida(resumen: dict) -> None:
-    if problemas_correo():
+    if problemas := problemas_correo():
+        log.warning("No se manda el resumen de BolsaTech por mail: %s", "; ".join(problemas))
         return
     asunto, html = bolsatech.resumen_a_texto(resumen)
     try:

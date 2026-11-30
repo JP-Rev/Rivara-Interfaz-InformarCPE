@@ -238,11 +238,28 @@ la clave. Los anteriores quedan en `/storage/informarcpe/certs/respaldo`, así
 que volver atrás es copiar de ahí. Por eso el directorio `certs` se monta con
 escritura.
 
-El correo usa los mismos datos que `cpe_bolsatech.py` (Office 365:
-`smtp.office365.com`, puerto 587). El botón "Enviar mail de prueba" de la
-página de certificados verifica la configuración. Si el login falla con
-`5.7.139`, Microsoft tiene desactivado el SMTP autenticado para esa cuenta y se
-habilita en el centro de administración de Microsoft 365.
+El correo sale por el **relay interno** (`SMTP_SERVER=notificador`, puerto
+25), al que el contenedor llega por la red externa de Docker `correo`
+(`docker-compose.yml`). El relay no pide usuario ni TLS: con `SMTP_USER` vacío
+la app no hace STARTTLS ni login. `SMTP_FROM` es obligatorio en ese caso. El
+botón "Enviar mail de prueba" de la página de certificados verifica la
+configuración.
+
+Si algún día se vuelve a un servidor que autentica, se carga `SMTP_USER` y
+`SMTP_PASS` y la app hace STARTTLS + login (Office 365: `smtp.office365.com`,
+puerto **587**; el 25 de Office 365 no acepta login).
+
+### Qué mails manda la app
+
+| Aviso | Cuándo sale | Dónde se dispara |
+|---|---|---|
+| Vencimiento de un certificado de ARCA | Al arrancar y cada `CERT_CHEQUEO_HORAS` (12 h) se revisan; sale uno por certificado al entrar en cada umbral de `CERT_AVISO_DIAS` (30, 15, 7, 3, 1) y uno al vencer. No se repite; si el envío falla se reintenta en el chequeo siguiente | `certificados.chequear_y_avisar`, llamado por `_vigilar_certificados` (`main.py`) |
+| Resumen de BolsaTech | Solo con `BOLSATECH_AUTOMATICO=true`: después de cada corrida automática (cada `BOLSATECH_CADA_HORAS`) que informó algo o encontró datos faltantes | `_avisar_corrida`, desde `_informar_bolsatech_solo` |
+| Rechazos de Visec por API | Solo con `VISEC_API_AUTOMATICO=true`: después de una corrida automática (cada `VISEC_API_CADA_MINUTOS`) en la que Visec rechazó al menos una CPE | `_avisar_rechazos_visec`, desde `_informar_visec_solo` |
+| Mail de prueba | Al tocar "Enviar mail de prueba" en *Certificados* | ruta `POST /certificados-prueba-mail` |
+
+Todos van a `SMTP_TO`. Si el correo no está bien configurado o el envío
+falla, queda un `WARNING`/`ERROR` en el log del contenedor.
 
 ### Permisos
 
