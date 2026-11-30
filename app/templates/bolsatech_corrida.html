@@ -79,13 +79,20 @@
         La fecha de corte avanzó hasta {{ r.hasta.strftime('%d/%m/%Y %H:%M') }}:
         la próxima corrida arranca desde ahí.
       </p>
+      {% if r.errores_datos %}
+      <p class="rv-meta">
+        Las {{ r.errores_datos | length }} con datos faltantes no frenan el corte y no se
+        vuelven a tomar solas: cuando se corrijan en el ERP, informalas desde la
+        pantalla de CTG.
+      </p>
+      {% endif %}
     {% else %}
       <p class="rv-nota rv-nota--info">
         La fecha de corte <strong>no avanzó</strong>
         {% if r.incompleta %}
           porque quedaron CPE afuera del límite de la corrida.
         {% else %}
-          porque algo quedó sin informar bien.
+          porque algún envío a BolsaTech falló.
         {% endif %}
         La próxima corrida vuelve a tomar este mismo período, así no se saltea nada.
       </p>

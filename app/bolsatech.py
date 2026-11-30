@@ -697,8 +697,10 @@ def corrida(enviar_de_verdad: bool = True,
     """Busca por fecha lo que falta informar y lo informa.
 
     Sin fechas usa el período automático: desde donde quedó la corrida anterior
-    hasta ahora, y la fecha de corte solo avanza si salió todo bien. Si algo
-    falló, la próxima corrida vuelve a tomar ese período en vez de saltearlo.
+    hasta ahora, y la fecha de corte solo avanza si todos los envíos salieron
+    bien. Si alguno falló, la próxima corrida vuelve a tomar ese período en vez
+    de saltearlo. Las CPE con datos faltantes en el ERP no frenan el corte:
+    quedan en el resumen y se informan a mano cuando se corrijan.
 
     Con `desde` o `hasta` es una corrida a mano de un período puntual, y
     entonces **la fecha de corte no se toca**: mover el corte a un rango
@@ -749,7 +751,12 @@ def corrida(enviar_de_verdad: bool = True,
         } for c in pendientes_[:limite]]
         return resumen
 
-    hubo_problemas = bool(con_error)
+    # Los datos faltantes NO frenan el corte (criterio de Rivara, 30/11/2026):
+    # esas CPE no se informan hasta que se corrija el ERP, y entonces se
+    # informan a mano desde la pantalla de CTG. Si frenaran, unas pocas CPE mal
+    # cargadas dejarían el corte clavado y la ventana creciendo para siempre.
+    # Lo que sí frena es un envío que falló: eso se reintenta solo.
+    hubo_problemas = False
     for cpe in pendientes_[:limite]:
         try:
             situacion, track_id, detalle = informar(cpe)
@@ -793,6 +800,8 @@ def resumen_a_texto(r: dict) -> tuple[str, str]:
 <b>Sin confirmar:</b> {cuenta(SIN_CONFIRMAR)} &nbsp; <b>Con error:</b> {cuenta(ERROR)}<br>
 <b>Con datos faltantes:</b> {r['con_error']}<br>
 <b>Fecha de corte:</b> {'avanzó' if r['avanzo'] else 'sin cambios, se reintenta'}</p>
+{'<p>Las CPE con datos faltantes no se informan solas: cuando se corrijan en el ERP, '
+ 'informalas a mano desde la pantalla de CTG de BolsaTech.</p>' if r['errores_datos'] else ''}
 <table border="1" cellpadding="6" style="border-collapse: collapse">
 <tr><th>CTG</th><th>Estado</th><th>Track ID</th><th>Detalle</th></tr>
 {filas}{errores}</table></body></html>"""

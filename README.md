@@ -623,10 +623,18 @@ Después, desde donde quedó, que la app se guarda en
 mientras corría la búsqueda anterior; informar de más no duplica nada porque
 cada CPE se informa una sola vez.
 
-**La fecha de corte solo avanza si salió todo bien.** Si alguna falló, o si
-quedaron CPE afuera de `BOLSATECH_LIMITE`, el corte no se mueve y la corrida
-siguiente vuelve a tomar ese período en vez de saltearlo. Es al revés de lo
-cómodo a propósito: preferir reintentar antes que perder una CPE.
+**La fecha de corte solo avanza si todos los envíos salieron bien.** Si
+alguno falló, o si quedaron CPE afuera de `BOLSATECH_LIMITE`, el corte no se
+mueve y la corrida siguiente vuelve a tomar ese período en vez de saltearlo.
+
+**Los datos faltantes no frenan el corte.** Una CPE a la que le falta algo en
+el ERP (CUIT del productor, establecimiento, localidad de procedencia, número
+de carta de porte de 9 dígitos...) no se informa hasta que se corrija ahí, y
+la corrida sigue de largo: si la frenara, unas pocas CPE mal cargadas dejarían
+el corte clavado y la ventana creciendo todos los días (pasó a fines de
+noviembre de 2026, con unas 400). Quedan listadas en el resumen y en el mail;
+cuando se corrijan en el ERP, **se informan a mano desde la pantalla de CTG**,
+porque la corrida automática ya no vuelve a ese período.
 
 El botón **Correr ahora** hace lo mismo a mano. Sin tildar la casilla solo
 muestra qué haría, sin enviar nada.
