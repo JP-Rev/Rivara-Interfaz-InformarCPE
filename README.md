@@ -627,6 +627,13 @@ cada CPE se informa una sola vez.
 alguno falló, o si quedaron CPE afuera de `BOLSATECH_LIMITE`, el corte no se
 mueve y la corrida siguiente vuelve a tomar ese período en vez de saltearlo.
 
+**Plantas ficticias.** Las plantas de `BOLSATECH_PLANTAS_EXCLUIDAS` (número
+ONCCA; por omisión `20573` Entregas Directas y `540438` Planta POP, ficticias
+del ERP) no se informan nunca: BolsaTech las rechaza con "No se encontró un
+Destino Válido" y, como un envío fallido frena el corte, lo trababan. La
+corrida las descarta y solo las cuenta; en la pantalla de CTG aparecen con el
+motivo.
+
 **Los datos faltantes no frenan el corte.** Una CPE a la que le falta algo en
 el ERP (CUIT del productor, establecimiento, localidad de procedencia, número
 de carta de porte de 9 dígitos...) no se informa hasta que se corrija ahí, y

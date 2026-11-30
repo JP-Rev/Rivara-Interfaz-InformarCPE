@@ -186,6 +186,14 @@ class Config:
     # El primero que no tiene número ONCCA es el que se usa por omisión.
     bolsatech_plantas: str = os.getenv(
         "BOLSATECH_PLANTAS", "525045:1170:7790:7790,*:252:5150:5140").strip()
+    # Plantas que no se informan nunca (número ONCCA): plantas ficticias del
+    # ERP, que BolsaTech no tiene como destino ("No se encontró un Destino
+    # Válido"). 20573 = Entregas Directas (14), 540438 = Planta POP (12), ambas
+    # de SYSADMIN.
+    bolsatech_plantas_excluidas: set[str] = field(default_factory=lambda: {
+        p.strip() for p in os.getenv("BOLSATECH_PLANTAS_EXCLUIDAS", "20573,540438").split(",")
+        if p.strip()
+    })
     # Corrida automática: busca por fecha e informa sola, como hacía la tarea
     # programada. Apagada por omisión: informar escribe en un sistema externo,
     # así que que corra sola tiene que ser una decisión, no un descuido.

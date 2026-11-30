@@ -46,6 +46,9 @@
         <span class="ic-resumen-etiqueta">con datos faltantes</span>
       </div>
     </div>
+    {% if r.excluidas %}
+      <p class="rv-meta">{{ r.excluidas }} de plantas excluidas (ficticias del ERP), que no se informan.</p>
+    {% endif %}
     <p class="rv-nota rv-nota--info">
       No se envió nada: esto es solo la vista previa. Para informarlas, volvé y
       marcá la confirmación antes de correr.
@@ -73,6 +76,9 @@
         <span class="ic-resumen-etiqueta">con datos faltantes</span>
       </div>
     </div>
+    {% if r.excluidas %}
+      <p class="rv-meta">{{ r.excluidas }} de plantas excluidas (ficticias del ERP), que no se informan.</p>
+    {% endif %}
 
     {% if r.avanzo %}
       <p class="rv-nota rv-nota--ok">

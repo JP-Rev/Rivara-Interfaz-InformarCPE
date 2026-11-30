@@ -163,8 +163,18 @@ def armar(fila: dict, prefijo_muestra: str = "") -> Cpe:
         planta=_texto(fila.get("planta")),
         especie_erp=_texto(fila.get("especie")) or _texto(fila.get("especie_codigo")),
     )
-    cpe.errores = _validar(cpe)
+    if excluida(cpe):
+        # Planta ficticia: no hay nada que corregir, así que no se listan los
+        # demás faltantes, solo el motivo.
+        cpe.errores = [f"La planta {cpe.planta or ''} (ONCCA {cpe.planta_oncca}) no se informa "
+                       "a BolsaTech (BOLSATECH_PLANTAS_EXCLUIDAS)"]
+    else:
+        cpe.errores = _validar(cpe)
     return cpe
+
+
+def excluida(cpe: Cpe) -> bool:
+    return bool(cpe.planta_oncca) and cpe.planta_oncca in config.bolsatech_plantas_excluidas
 
 
 def _validar(cpe: Cpe) -> list[str]:
@@ -724,6 +734,10 @@ def corrida(enviar_de_verdad: bool = True,
                                     especies=config.bolsatech_especies)
     ya = informadas()
     todas = [armar(f) for f in filas]
+    # Las de plantas ficticias se descartan sin más: no son un error ni un
+    # faltante, y no tienen que aparecer todos los días en el mail.
+    excluidas_ = [c for c in todas if excluida(c)]
+    todas = [c for c in todas if not excluida(c)]
     pendientes_ = [c for c in todas if c.ok and c.ctg not in ya]
     con_error = [c for c in todas if not c.ok and c.ctg not in ya]
 
@@ -731,7 +745,7 @@ def corrida(enviar_de_verdad: bool = True,
     incompleta = len(pendientes_) > limite
     resumen = {
         "desde": desde, "hasta": hasta, "origen_fecha": origen, "manual": manual,
-        "encontradas": len(todas), "con_error": len(con_error),
+        "encontradas": len(todas), "con_error": len(con_error), "excluidas": len(excluidas_),
         "resultados": [], "incompleta": incompleta, "avanzo": False,
         "errores_datos": [{"ctg": c.ctg, "motivo": "; ".join(c.errores)} for c in con_error],
     }
@@ -799,6 +813,7 @@ def resumen_a_texto(r: dict) -> tuple[str, str]:
 <b>Informadas:</b> {informadas_} &nbsp; <b>Ya estaban:</b> {cuenta(YA_ESTABA)} &nbsp;
 <b>Sin confirmar:</b> {cuenta(SIN_CONFIRMAR)} &nbsp; <b>Con error:</b> {cuenta(ERROR)}<br>
 <b>Con datos faltantes:</b> {r['con_error']}<br>
+{f"<b>De plantas excluidas (no se informan):</b> {r['excluidas']}<br>" if r.get('excluidas') else ''}
 <b>Fecha de corte:</b> {'avanzó' if r['avanzo'] else 'sin cambios, se reintenta'}</p>
 {'<p>Las CPE con datos faltantes no se informan solas: cuando se corrijan en el ERP, '
  'informalas a mano desde la pantalla de CTG de BolsaTech.</p>' if r['errores_datos'] else ''}
