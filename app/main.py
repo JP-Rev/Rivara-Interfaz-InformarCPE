@@ -653,6 +653,7 @@ async def propuestos_visec(request: Request, tipo: str = visec_planilla.INGRESOS
     return plantillas.TemplateResponse(
         request, "_propuestos.html",
         _contexto(request, usuario, tipo=tipo, filas=filas, error=error, corte=datos_corte,
+                  ahora=datetime.now(),
                   volver=_volver(tipo), especies=config.visec_api_especies))
 
 
@@ -676,13 +677,23 @@ async def marcar_visec(request: Request):
 
 
 @app.post("/visec/corte")
-def corte_visec(request: Request, tipo: str = Form(""), confirmo: str = Form("")):
-    """Solo administradores: da por informado todo lo anterior a ahora."""
+def corte_visec(request: Request, tipo: str = Form(""), confirmo: str = Form(""),
+                hasta: str = Form("")):
+    """Solo administradores: da por informado todo lo anterior a la fecha
+    elegida (sin fecha, ahora). Se puede adelantar o atrasar."""
     usuario = _solo_admin(request)
     tipo = _tipo_planilla(tipo)
     if confirmo != "si":
         return RedirectResponse(f"{_volver(tipo)}?corte=falta_confirmar", status_code=303)
-    visec_planilla.fijar_corte(tipo, _quien(usuario))
+    fecha = None
+    if hasta.strip():
+        try:
+            fecha = datetime.strptime(hasta.strip()[:16], "%Y-%m-%dT%H:%M")
+        except ValueError:
+            return RedirectResponse(f"{_volver(tipo)}?corte=fecha_invalida", status_code=303)
+        if fecha > datetime.now():
+            return RedirectResponse(f"{_volver(tipo)}?corte=futura", status_code=303)
+    visec_planilla.fijar_corte(tipo, _quien(usuario), fecha)
     return RedirectResponse(f"{_volver(tipo)}?corte=ok", status_code=303)
 
 

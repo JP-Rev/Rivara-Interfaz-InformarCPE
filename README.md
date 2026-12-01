@@ -1135,8 +1135,11 @@ consulta que Visec por API (`CONSULTA_VISEC` / `CONSULTA_VISEC_EGRESOS`),
 especies de `VISEC_API_ESPECIES`.
 
 - **Fecha de corte** (una por ingresos y otra por egresos): todo lo anterior se
-  da por informado. Sin corte no se propone nada. La fija un administrador con
-  *Marcar como informado hasta hoy*, y se puede volver a mover.
+  da por informado. Sin corte no se propone nada. La elige un administrador
+  (fecha y hora, no posterior a ahora) y se puede cambiar cuando quiera en
+  *Cambiar la fecha de corte*: adelantarla saca de la lista lo de ese período,
+  atrasarla lo vuelve a traer, salvo lo que ya esté marcado como informado.
+  Cada cambio queda en el historial con la fecha anterior.
 - **Al generar la planilla**, sus CTG quedan marcados como informados y dejan
   de proponerse. También se pueden marcar a mano sin generar planilla.
 - **Historial** (`/visec/historial`): cada planilla, marca y corte, con quién y

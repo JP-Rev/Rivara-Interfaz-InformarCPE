@@ -17,12 +17,19 @@
   {% if es_admin %}
   <form method="post" action="/visec/corte">
     <input type="hidden" name="tipo" value="{{ tipo }}">
+    <div class="ic-fechas">
+      <label class="rv-campo">
+        <span class="rv-label">Informado hasta</span>
+        <input class="rv-input" type="datetime-local" name="hasta" required
+               value="{{ ahora.strftime('%Y-%m-%dT%H:%M') }}" max="{{ ahora.strftime('%Y-%m-%dT%H:%M') }}">
+      </label>
+    </div>
     <label class="ic-confirmar">
       <input type="checkbox" name="confirmo" value="si">
-      <span>Todos los {{ tipo }} hasta ahora ya están informados a Visec.</span>
+      <span>Todos los {{ tipo }} hasta esa fecha ya están informados a Visec.</span>
     </label>
     <div class="ic-acciones">
-      <button class="rv-btn rv-btn--secundario" type="submit">Marcar como informado hasta hoy</button>
+      <button class="rv-btn rv-btn--secundario" type="submit">Guardar la fecha de corte</button>
     </div>
   </form>
   {% else %}
@@ -79,19 +86,29 @@
 
   {% if es_admin %}
   <details class="ic-plegable">
-    <summary>Mover la fecha de corte</summary>
+    <summary>Cambiar la fecha de corte</summary>
+    <p class="ic-ayuda">
+      Todo lo anterior a la fecha se da por informado. Adelantarla saca de la lista
+      lo de ese período; atrasarla lo vuelve a traer, salvo lo que ya esté marcado
+      como informado. Lo desmarcado a mano se propone igual.
+    </p>
     <form method="post" action="/visec/corte">
-      <input type="hidden" name="tipo" value="{{ tipo }}">
-      <p class="ic-ayuda">
-        Da por informado todo lo anterior a ahora, incluido lo que está en esta lista.
-        Lo que se desmarque a mano después se sigue proponiendo.
-      </p>
-      <label class="ic-confirmar">
-        <input type="checkbox" name="confirmo" value="si">
-        <span>Todo lo de hasta ahora ya está informado a Visec.</span>
+    <input type="hidden" name="tipo" value="{{ tipo }}">
+    <div class="ic-fechas">
+      <label class="rv-campo">
+        <span class="rv-label">Informado hasta</span>
+        <input class="rv-input" type="datetime-local" name="hasta" required
+               value="{{ corte.hasta.strftime('%Y-%m-%dT%H:%M') }}" max="{{ ahora.strftime('%Y-%m-%dT%H:%M') }}">
       </label>
-      <button class="rv-btn rv-btn--fantasma" type="submit">Marcar como informado hasta hoy</button>
-    </form>
+    </div>
+    <label class="ic-confirmar">
+      <input type="checkbox" name="confirmo" value="si">
+      <span>Todo lo de hasta esa fecha ya está informado a Visec.</span>
+    </label>
+    <div class="ic-acciones">
+      <button class="rv-btn rv-btn--secundario" type="submit">Guardar la fecha de corte</button>
+    </div>
+  </form>
   </details>
   {% endif %}
 {% endif %}

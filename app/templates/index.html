@@ -14,7 +14,11 @@
   <p class="rv-nota rv-nota--ok">{{ q.get('marcados') }} CTG marcados como {{ q.get('que', '') }}.</p>
 {% endif %}
 {% if q.get('corte') == 'ok' %}
-  <p class="rv-nota rv-nota--ok">Listo: todo lo anterior a ahora quedó como informado.</p>
+  <p class="rv-nota rv-nota--ok">Listo: se guardó la fecha de corte.</p>
+{% elif q.get('corte') == 'futura' %}
+  <p class="rv-nota rv-nota--error">La fecha de corte no puede ser posterior a ahora.</p>
+{% elif q.get('corte') == 'fecha_invalida' %}
+  <p class="rv-nota rv-nota--error">La fecha de corte no es válida.</p>
 {% elif q.get('corte') == 'falta_confirmar' %}
   <p class="rv-nota rv-nota--error">Para mover la fecha de corte hay que tildar la confirmación.</p>
 {% endif %}
