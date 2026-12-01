@@ -231,6 +231,11 @@ python ctg_soja.py --desde 2026-10-01 --esquema SYSADMIN_PRA</pre>
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((html) => { caja.innerHTML = html })
       .catch(() => { caja.querySelector('.rv-meta').textContent = 'No se pudo traer la lista del ERP.' })
+    caja.addEventListener('submit', (e) => {
+      if (e.target.id !== 'form-propuestos' || (e.submitter && e.submitter.name === 'accion')) return
+      e.submitter.disabled = true
+      e.submitter.textContent = 'Consultando ARCA…'
+    })
     caja.addEventListener('change', (e) => {
       if (e.target.id !== 'propuestos-todos') return
       caja.querySelectorAll('input[name="sel"]').forEach((c) => { c.checked = e.target.checked })

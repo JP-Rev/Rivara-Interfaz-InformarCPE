@@ -301,6 +301,24 @@ def _armar_egreso(consulta: Consulta, propios: dict[str, str]) -> Fila:
 # Escritura del XLSX
 # ---------------------------------------------------------------------------
 
+def texto_tabulado(filas: list[Fila]) -> str:
+    """Las filas separadas por tabulación, sin encabezado: para copiar y pegar
+    en la planilla de Visec desde la fila 2. Mismo orden de columnas y mismos
+    valores que el XLSX. Excel toma el formato de las celdas donde se pega."""
+    lineas = []
+    for fila in filas:
+        valores = [" ".join(str(fila.valores[c] or "").split()) for c in COLUMNAS]
+        lineas.append("\t".join(valores))
+    return "\r\n".join(lineas) + ("\r\n" if lineas else "")
+
+
+def escribir_tabulado(filas: list[Fila], destino: Path) -> Path:
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    # Con BOM: el Bloc de notas y Excel lo abren como UTF-8 sin preguntar.
+    destino.write_text(texto_tabulado(filas), encoding="utf-8-sig", newline="")
+    return destino
+
+
 def escribir(filas: list[Fila], destino: Path) -> Path:
     libro = load_workbook(PLANTILLA)
     if HOJA not in libro.sheetnames:

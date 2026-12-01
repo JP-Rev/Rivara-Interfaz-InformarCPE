@@ -30,8 +30,15 @@
   {% if archivo %}
     <div class="ic-acciones">
       <a class="rv-btn rv-btn--primario" href="/descargar/{{ archivo }}">Descargar el XLSX para Visec{% if egreso %} (egresos){% endif %}</a>
-      <a class="rv-btn rv-btn--secundario" href="{{ volver }}">Hacer otra tanda</a>
+      <a class="rv-btn rv-btn--secundario" href="/descargar/{{ archivo | replace('.xlsx', '.txt') }}">Descargar TXT tabulado</a>
+      <button class="rv-btn rv-btn--secundario" type="button" id="copiar-filas">Copiar las filas</button>
+      <a class="rv-btn rv-btn--fantasma" href="{{ volver }}">Hacer otra tanda</a>
     </div>
+    <p class="rv-meta ic-explica">
+      El TXT y "Copiar las filas" traen solo los datos, sin encabezado, separados por
+      tabulación: se pegan en la planilla de Visec parados en la primera celda de la fila 2.
+    </p>
+    <textarea id="filas-tabuladas" hidden readonly>{{ tabulado }}</textarea>
     {% if marcadas %}
       <p class="rv-meta ic-explica">
         Los {{ marcadas }} CTG de la planilla quedaron marcados como informados y dejan de
@@ -111,4 +118,29 @@
   </div>
 </div>
 {% endif %}
+<script>
+  // Copia las filas tal cual: en Excel se pegan una por fila y una por columna.
+  // navigator.clipboard solo existe con https; por http se usa execCommand.
+  const botonCopiar = document.getElementById('copiar-filas')
+  if (botonCopiar) {
+    botonCopiar.addEventListener('click', async () => {
+      const texto = document.getElementById('filas-tabuladas').value
+      let ok = false
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(texto); ok = true
+        }
+      } catch (e) { ok = false }
+      if (!ok) {
+        const area = document.createElement('textarea')
+        area.value = texto; area.style.position = 'fixed'; area.style.opacity = '0'
+        document.body.appendChild(area); area.select()
+        try { ok = document.execCommand('copy') } catch (e) { ok = false }
+        area.remove()
+      }
+      botonCopiar.textContent = ok ? 'Copiadas ✓' : 'No se pudo copiar: usá el TXT'
+      setTimeout(() => { botonCopiar.textContent = 'Copiar las filas' }, 2500)
+    })
+  }
+</script>
 {% endblock %}

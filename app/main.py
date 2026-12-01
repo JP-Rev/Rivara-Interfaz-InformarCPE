@@ -38,7 +38,7 @@ from .planillas import filas as filas_planilla
 from . import certificados
 from .correo import ErrorCorreo, enviar as enviar_mail, problemas_correo
 from .planillas import a_texto as planilla_a_texto, es_planilla
-from .visec import EGRESO, INGRESO, Fila, armar_fila, escribir
+from .visec import EGRESO, INGRESO, Fila, armar_fila, escribir, escribir_tabulado, texto_tabulado
 from .wscpe import consultar
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -75,6 +75,7 @@ def purgar(carpeta: Path, patron: str, dias: int) -> int:
 
 def purgar_todo() -> None:
     purgar(SALIDA_DIR, "visec_cpe_*.xlsx", RETENCION_SALIDA_DIAS)
+    purgar(SALIDA_DIR, "visec_cpe_*.txt", RETENCION_SALIDA_DIAS)
     purgar(SALIDA_DIR, "albor_cosecha_*.xlsx", RETENCION_SALIDA_DIAS)
     purgar(SALIDA_DIR, "albor_cp_*.xlsx", RETENCION_SALIDA_DIAS)  # de la versión anterior
     purgar(config.cache_dir / "respuestas", "cpe_*.json", RETENCION_RESPUESTAS_DIAS)
@@ -600,6 +601,7 @@ async def _generar_planilla(request: Request, usuario: dict, ctgs: str,
     if filas:
         nombre = f"visec_cpe_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:6]}.xlsx"
         escribir(filas, SALIDA_DIR / nombre)
+        escribir_tabulado(filas, SALIDA_DIR / nombre.replace(".xlsx", ".txt"))
         # Lo que salió en una planilla deja de proponerse. Si no se llega a
         # subir a Visec, se desmarca desde el historial.
         marcadas = visec_planilla.marcar([f.ctg for f in filas], tipo_planilla, True,
@@ -609,7 +611,7 @@ async def _generar_planilla(request: Request, usuario: dict, ctgs: str,
         request, "resultado.html",
         _contexto(request, usuario, **seccion, filas=filas, fallidos=fallidos,
                   avisos_entrada=avisos_entrada, archivo=nombre, egreso=tipo == EGRESO,
-                  marcadas=marcadas),
+                  marcadas=marcadas, tabulado=texto_tabulado(filas)),
     )
 
 
@@ -1590,16 +1592,14 @@ def descargar(request: Request, nombre: str):
     if not usuario_de(request):
         raise HTTPException(status_code=401, detail="Sesión no válida")
     # El nombre lo genera la app, pero igual se valida: viene por la URL.
-    if not re.fullmatch(r"(visec_cpe|albor_cosecha)_[0-9_a-f]+\.xlsx", nombre):
+    if not re.fullmatch(r"(visec_cpe_[0-9_a-f]+\.(xlsx|txt))|(albor_cosecha_[0-9_a-f]+\.xlsx)", nombre):
         raise HTTPException(status_code=400, detail="Nombre de archivo inválido")
     ruta = SALIDA_DIR / nombre
     if not ruta.is_file():
         raise HTTPException(status_code=404, detail="El archivo ya no está disponible")
-    return FileResponse(
-        ruta,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        filename=nombre,
-    )
+    tipo = ("text/plain; charset=utf-8" if nombre.endswith(".txt")
+            else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    return FileResponse(ruta, media_type=tipo, filename=nombre)
 
 
 @app.get("/salud")

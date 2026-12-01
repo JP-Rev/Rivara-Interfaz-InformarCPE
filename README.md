@@ -1115,6 +1115,16 @@ acota, nunca la estira hacia atrás. Fuera de la cosecha de soja es normal que
 encuentre 0 ingresos. Para mandar una cosecha entera, *Correr ahora* con
 *Desde/Hasta*.
 
+## TXT tabulado (para pegar en la planilla de Visec)
+
+Junto al XLSX, la pantalla de resultado ofrece **Descargar TXT tabulado** y
+**Copiar las filas**: los mismos valores, en el mismo orden de columnas, sin
+encabezado y separados por tabulación. Se pegan en la planilla que da Visec
+parados en la primera celda de la fila 2, y Excel toma el formato de esas
+celdas. Ojo con las columnas que en la plantilla de Visec tienen formato
+*General* (por ejemplo *Número CTG Asignado*): ahí Excel se come el cero
+adelante. Si importa, se les pone formato *Texto* antes de pegar.
+
 ## CTG sin informar (propuesta del ERP)
 
 Arriba del formulario de *Informar Visec* (y de *Egresos*) aparece la lista de

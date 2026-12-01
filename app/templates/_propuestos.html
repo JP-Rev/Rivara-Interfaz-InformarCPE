@@ -1,6 +1,6 @@
-{# Fragmento: lo carga index.html / egresos.html con fetch. Los checkbox y los
-   botones van con form="formulario": quedan afuera del <form> del archivo
-   pero se mandan con él. #}
+{# Fragmento: lo carga index.html / egresos.html con fetch. La lista tiene su
+   propio formulario: lo tildado acá no se mezcla con lo que se pega o se sube
+   en el formulario de abajo. #}
 <div class="ic-titulo-fila">
   <h3>CTG sin informar</h3>
   <a class="rv-meta" href="/visec/historial">Ver historial</a>
@@ -34,8 +34,10 @@
     (especie {{ especies | join(', ') }}) que no salieron en una planilla ni se marcaron
     como informados.
   </p>
-  <input type="hidden" name="tipo" value="{{ tipo }}" form="formulario">
   {% if filas %}
+  <form method="post" id="form-propuestos" enctype="multipart/form-data"
+        action="{{ '/egresos/generar' if tipo == 'egresos' else '/generar' }}">
+  <input type="hidden" name="tipo" value="{{ tipo }}">
   <div class="ic-tabla-scroll">
     <table class="rv-tabla">
       <thead>
@@ -47,7 +49,7 @@
       <tbody>
         {% for f in filas %}
         <tr>
-          <td><input type="checkbox" name="sel" value="{{ f.ctg }}" form="formulario" checked
+          <td><input type="checkbox" name="sel" value="{{ f.ctg }}" checked
                      aria-label="Incluir el CTG {{ f.ctg }}"></td>
           <td class="rv-num">{{ f.ctg }}</td>
           <td>{{ f.fecha_movimiento.strftime('%d/%m/%Y %H:%M') if f.fecha_movimiento else '—' }}</td>
@@ -61,15 +63,16 @@
     </table>
   </div>
   <div class="ic-acciones">
-    <button class="rv-btn rv-btn--primario" type="submit" form="formulario">
+    <button class="rv-btn rv-btn--primario" type="submit">
       Generar la planilla con los tildados
     </button>
-    <button class="rv-btn rv-btn--secundario" type="submit" form="formulario"
+    <button class="rv-btn rv-btn--secundario" type="submit"
             formaction="/visec/marcar" name="accion" value="informada">
       Marcar los tildados como informados
     </button>
     <span class="rv-meta">{{ filas | length }} sin informar<span class="ic-explica">. Al generar la planilla quedan marcados solos</span>.</span>
   </div>
+  </form>
   {% else %}
     <p class="rv-nota rv-nota--ok">No hay {{ tipo }} sin informar.</p>
   {% endif %}
