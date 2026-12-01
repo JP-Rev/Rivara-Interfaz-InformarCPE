@@ -1,0 +1,94 @@
+{# Fragmento: lo carga index.html / egresos.html con fetch. Los checkbox y los
+   botones van con form="formulario": quedan afuera del <form> del archivo
+   pero se mandan con él. #}
+<div class="ic-titulo-fila">
+  <h3>CTG sin informar</h3>
+  <a class="rv-meta" href="/visec/historial">Ver historial</a>
+</div>
+
+{% if error %}
+  <p class="rv-nota rv-nota--error">{{ error }}</p>
+{% elif not corte %}
+  <p class="ic-ayuda">
+    Para proponer los {{ tipo }} sin informar hace falta una fecha de corte: todo
+    lo anterior se da por informado. Si no, la lista traería meses de movimientos
+    viejos que ya se subieron a Visec.
+  </p>
+  {% if es_admin %}
+  <form method="post" action="/visec/corte">
+    <input type="hidden" name="tipo" value="{{ tipo }}">
+    <label class="ic-confirmar">
+      <input type="checkbox" name="confirmo" value="si">
+      <span>Todos los {{ tipo }} hasta ahora ya están informados a Visec.</span>
+    </label>
+    <div class="ic-acciones">
+      <button class="rv-btn rv-btn--secundario" type="submit">Marcar como informado hasta hoy</button>
+    </div>
+  </form>
+  {% else %}
+    <p class="rv-meta">La fecha de corte la fija un administrador.</p>
+  {% endif %}
+{% else %}
+  <p class="rv-meta">
+    Movimientos del ERP desde el <strong>{{ corte.hasta.strftime('%d/%m/%Y %H:%M') }}</strong>
+    (especie {{ especies | join(', ') }}) que no salieron en una planilla ni se marcaron
+    como informados.
+  </p>
+  <input type="hidden" name="tipo" value="{{ tipo }}" form="formulario">
+  {% if filas %}
+  <div class="ic-tabla-scroll">
+    <table class="rv-tabla">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="propuestos-todos" checked aria-label="Tildar todos"></th>
+          <th>CTG</th><th>Fecha</th><th>Sociedad</th><th>Planta</th><th class="rv-num">Kilos</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in filas %}
+        <tr>
+          <td><input type="checkbox" name="sel" value="{{ f.ctg }}" form="formulario" checked
+                     aria-label="Incluir el CTG {{ f.ctg }}"></td>
+          <td class="rv-num">{{ f.ctg }}</td>
+          <td>{{ f.fecha_movimiento.strftime('%d/%m/%Y %H:%M') if f.fecha_movimiento else '—' }}</td>
+          <td>{{ f.sociedad or '—' }}</td>
+          <td class="rv-num">{{ f.planta_codigo or '—' }}</td>
+          <td class="rv-num">{{ f.kilos or '—' }}</td>
+          <td>{% if f.desmarcada %}<span class="rv-chip rv-chip--neutro">desmarcado</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="ic-acciones">
+    <button class="rv-btn rv-btn--primario" type="submit" form="formulario">
+      Generar la planilla con los tildados
+    </button>
+    <button class="rv-btn rv-btn--secundario" type="submit" form="formulario"
+            formaction="/visec/marcar" name="accion" value="informada">
+      Marcar los tildados como informados
+    </button>
+    <span class="rv-meta">{{ filas | length }} sin informar. Al generar la planilla quedan marcados solos.</span>
+  </div>
+  {% else %}
+    <p class="rv-nota rv-nota--ok">No hay {{ tipo }} sin informar.</p>
+  {% endif %}
+
+  {% if es_admin %}
+  <details class="ic-plegable">
+    <summary>Mover la fecha de corte</summary>
+    <form method="post" action="/visec/corte">
+      <input type="hidden" name="tipo" value="{{ tipo }}">
+      <p class="ic-ayuda">
+        Da por informado todo lo anterior a ahora, incluido lo que está en esta lista.
+        Lo que se desmarque a mano después se sigue proponiendo.
+      </p>
+      <label class="ic-confirmar">
+        <input type="checkbox" name="confirmo" value="si">
+        <span>Todo lo de hasta ahora ya está informado a Visec.</span>
+      </label>
+      <button class="rv-btn rv-btn--fantasma" type="submit">Marcar como informado hasta hoy</button>
+    </form>
+  </details>
+  {% endif %}
+{% endif %}

@@ -9,6 +9,22 @@
 
 {% block contenido %}
 
+{% set q = request.query_params %}
+{% if q.get('marcados') %}
+  <p class="rv-nota rv-nota--ok">{{ q.get('marcados') }} CTG marcados como {{ q.get('que', '') }}.</p>
+{% endif %}
+{% if q.get('corte') == 'ok' %}
+  <p class="rv-nota rv-nota--ok">Listo: todo lo anterior a ahora quedó como informado.</p>
+{% elif q.get('corte') == 'falta_confirmar' %}
+  <p class="rv-nota rv-nota--error">Para mover la fecha de corte hay que tildar la confirmación.</p>
+{% endif %}
+
+<div class="rv-card ic-tarjeta" id="propuestos" data-tipo="ingresos">
+  <h3>CTG sin informar</h3>
+  <p class="rv-meta">Buscando en el ERP…</p>
+</div>
+
+
 <form class="rv-card ic-tarjeta" method="post" action="/generar" enctype="multipart/form-data" id="formulario">
   <p class="ic-ayuda">
     {% if modo == 'admin' %}
@@ -200,10 +216,25 @@ python ctg_soja.py --desde 2026-10-01 --esquema SYSADMIN_PRA</pre>
 
   // La consulta a ARCA puede tardar minutos: sin esto parece colgada y se
   // vuelve a apretar el botón.
-  formulario.addEventListener('submit', () => {
+  formulario.addEventListener('submit', (e) => {
+    if (e.submitter && e.submitter.name === 'accion') return
     enviar.disabled = true
     enviar.textContent = 'Consultando ARCA…'
     estado.textContent = 'No cierres la pestaña; cada CTG tarda alrededor de un segundo.'
   })
+</script>
+<script>
+  // La propuesta sale de Oracle y puede tardar: se pide aparte, sin demorar la página.
+  ;(() => {
+    const caja = document.getElementById('propuestos')
+    fetch(`/visec/propuestos?tipo=${caja.dataset.tipo}`)
+      .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+      .then((html) => { caja.innerHTML = html })
+      .catch(() => { caja.querySelector('.rv-meta').textContent = 'No se pudo traer la lista del ERP.' })
+    caja.addEventListener('change', (e) => {
+      if (e.target.id !== 'propuestos-todos') return
+      caja.querySelectorAll('input[name="sel"]').forEach((c) => { c.checked = e.target.checked })
+    })
+  })()
 </script>
 {% endblock %}

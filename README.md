@@ -1115,6 +1115,29 @@ acota, nunca la estira hacia atrás. Fuera de la cosecha de soja es normal que
 encuentre 0 ingresos. Para mandar una cosecha entera, *Correr ahora* con
 *Desde/Hasta*.
 
+## CTG sin informar (propuesta del ERP)
+
+Arriba del formulario de *Informar Visec* (y de *Egresos*) aparece la lista de
+movimientos del ERP que todavía no salieron en una planilla, tildados. Se
+genera la planilla con los tildados sin pegar nada a mano: los datos del
+sistema (fecha, peso a stock, estimado, RENSPA) salen del ERP con la misma
+consulta que Visec por API (`CONSULTA_VISEC` / `CONSULTA_VISEC_EGRESOS`),
+especies de `VISEC_API_ESPECIES`.
+
+- **Fecha de corte** (una por ingresos y otra por egresos): todo lo anterior se
+  da por informado. Sin corte no se propone nada. La fija un administrador con
+  *Marcar como informado hasta hoy*, y se puede volver a mover.
+- **Al generar la planilla**, sus CTG quedan marcados como informados y dejan
+  de proponerse. También se pueden marcar a mano sin generar planilla.
+- **Historial** (`/visec/historial`): cada planilla, marca y corte, con quién y
+  cuándo. Desde ahí se desmarca una planilla que no se llegó a subir, o se
+  marcan CTG pegándolos. Desmarcado vuelve a proponerse aunque sea anterior al
+  corte.
+
+Se guarda en `/data/visec_planilla/` (`estado.json`, `cortes.json`,
+`historial.jsonl`). Es independiente de Visec por API: marcar algo acá no
+cambia lo que hace la API, y al revés.
+
 ## Qué columnas completa, y de dónde
 
 Formatos que pidió Visec para la planilla (noviembre de 2026):

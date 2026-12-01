@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block titulo %}Historial de Visec{% endblock %}
+
+{% block titulo_pagina %}
+<div class="ic-titulo">
+  <h2>Historial de la planilla de Visec</h2>
+  <a class="rv-btn rv-btn--fantasma" href="/">Volver</a>
+</div>
+{% endblock %}
+
+{% block contenido %}
+{% if request.query_params.get('marcados') %}
+  <p class="rv-nota rv-nota--ok">
+    {{ request.query_params.get('marcados') }} CTG marcados como {{ request.query_params.get('que', '') }}.
+  </p>
+{% endif %}
+
+<div class="rv-card ic-tarjeta">
+  <p class="ic-ayuda">
+    Qué se informó con la planilla manual: cada planilla generada, cada CTG marcado
+    o desmarcado a mano y cada fecha de corte. Es solo de la planilla: Visec por API
+    lleva su propio registro.
+  </p>
+  <ul class="ic-lista ic-lista--compacta">
+    {% for t in ('ingresos', 'egresos') %}
+    <li>
+      Corte de {{ t }}:
+      {% if cortes[t] %}<strong>{{ cortes[t].hasta.strftime('%d/%m/%Y %H:%M') }}</strong>
+        ({{ cortes[t].quien }}){% else %}sin fijar{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+<form class="rv-card ic-tarjeta" method="post" action="/visec/marcar">
+  <h3>Marcar a mano</h3>
+  <p class="ic-ayuda">
+    Por ejemplo, un CTG que se informó por otro lado, o uno que salió en una planilla
+    que no se llegó a subir. Desmarcado vuelve a la lista de sin informar, aunque sea
+    anterior al corte.
+  </p>
+  <input type="hidden" name="volver" value="/visec/historial">
+  <label class="rv-campo">
+    <span class="rv-label">CTG, uno por línea</span>
+    <textarea class="rv-input" name="ctgs" rows="3" spellcheck="false" placeholder="10131631618"></textarea>
+  </label>
+  <label class="rv-campo">
+    <span class="rv-label">Tipo</span>
+    <select class="rv-input" name="tipo">
+      <option value="ingresos">Ingresos</option>
+      <option value="egresos">Egresos</option>
+    </select>
+  </label>
+  <div class="ic-acciones">
+    <button class="rv-btn rv-btn--secundario" type="submit" name="accion" value="informada">Marcar como informados</button>
+    <button class="rv-btn rv-btn--fantasma" type="submit" name="accion" value="pendiente">Marcar como no informados</button>
+  </div>
+</form>
+
+<div class="rv-card ic-tarjeta">
+  <h3>Movimientos</h3>
+  {% if eventos %}
+  <div class="ic-tabla-scroll">
+    <table class="rv-tabla">
+      <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Tipo</th><th>CTG</th><th>Detalle</th><th></th></tr></thead>
+      <tbody>
+        {% for e in eventos %}
+        <tr>
+          <td>{{ e.cuando.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>{{ e.quien }}</td>
+          <td>{{ {'informada': 'Marcados como informados', 'pendiente': 'Marcados como no informados',
+                  'corte': 'Fecha de corte'}.get(e.accion, e.accion) }}</td>
+          <td>{{ e.tipo }}</td>
+          <td class="rv-num">
+            {% if e.ctgs | length > 3 %}
+              <details class="ic-plegable"><summary>{{ e.ctgs | length }} CTG</summary>{{ e.ctgs | join(', ') }}</details>
+            {% else %}{{ e.ctgs | join(', ') or '—' }}{% endif %}
+          </td>
+          <td>{{ e.detalle or '—' }}</td>
+          <td>
+            {% if e.accion == 'informada' and e.ctgs %}
+            <form method="post" action="/visec/marcar">
+              <input type="hidden" name="tipo" value="{{ e.tipo }}">
+              <input type="hidden" name="accion" value="pendiente">
+              <input type="hidden" name="volver" value="/visec/historial">
+              {% for c in e.ctgs %}<input type="hidden" name="sel" value="{{ c }}">{% endfor %}
+              <button class="rv-btn rv-btn--fantasma" type="submit">Desmarcar</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="rv-meta">Todavía no hay movimientos.</p>
+  {% endif %}
+</div>
+{% endblock %}

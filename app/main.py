@@ -33,6 +33,7 @@ from . import albor
 from . import oracle
 from . import bolsatech
 from . import visec_api
+from . import visec_planilla
 from .planillas import filas as filas_planilla
 from . import certificados
 from .correo import ErrorCorreo, enviar as enviar_mail, problemas_correo
@@ -466,6 +467,7 @@ async def generar(
     request: Request,
     ctgs: str = Form(""),
     archivo: UploadFile | None = File(None),
+    sel: list[str] = Form([]),
 ):
     usuario = usuario_de(request)
     if not usuario:
@@ -473,7 +475,7 @@ async def generar(
         if isinstance(respuesta, HTTPException):
             raise respuesta
         return respuesta
-    return await _generar_planilla(request, usuario, ctgs, archivo, INGRESO)
+    return await _generar_planilla(request, usuario, ctgs, archivo, INGRESO, sel)
 
 
 @app.post("/egresos/generar", response_class=HTMLResponse)
@@ -481,6 +483,7 @@ async def generar_egresos(
     request: Request,
     ctgs: str = Form(""),
     archivo: UploadFile | None = File(None),
+    sel: list[str] = Form([]),
 ):
     usuario = usuario_de(request)
     if not usuario:
@@ -488,7 +491,7 @@ async def generar_egresos(
         if isinstance(respuesta, HTTPException):
             raise respuesta
         return respuesta
-    return await _generar_planilla(request, usuario, ctgs, archivo, EGRESO)
+    return await _generar_planilla(request, usuario, ctgs, archivo, EGRESO, sel)
 
 
 async def _fechas_egreso_erp(ctgs: list[str]) -> tuple[dict[str, object], list[str]]:
@@ -511,7 +514,7 @@ async def _fechas_egreso_erp(ctgs: list[str]) -> tuple[dict[str, object], list[s
 
 
 async def _generar_planilla(request: Request, usuario: dict, ctgs: str,
-                            archivo: UploadFile | None, tipo: int):
+                            archivo: UploadFile | None, tipo: int, seleccion: list[str] | None = None):
     """Lo común de ingresos y egresos: leer los CTG, consultar ARCA y armar el XLSX."""
     formulario = "egresos.html" if tipo == EGRESO else "index.html"
     seccion = {"seccion": "egresos"} if tipo == EGRESO else {}
@@ -536,7 +539,23 @@ async def _generar_planilla(request: Request, usuario: dict, ctgs: str,
                 except UnicodeDecodeError:
                     continue
 
-    entradas, avisos_entrada = parsear_entrada(texto)
+    entradas, avisos_entrada = parsear_entrada(texto) if texto.strip() else ([], [])
+
+    # Los CTG tildados en la propuesta: con los datos del sistema sacados del
+    # ERP, igual que si vinieran en el archivo de la consulta.
+    tipo_planilla = visec_planilla.EGRESOS if tipo == EGRESO else visec_planilla.INGRESOS
+    ya_cargados = {ctg for ctg, _ in entradas}
+    elegidos = [c for c in dict.fromkeys(seleccion or []) if CTG.fullmatch(c) and c not in ya_cargados]
+    if elegidos:
+        try:
+            del_erp = await asyncio.to_thread(visec_planilla.propios_del_erp, elegidos, tipo_planilla)
+        except oracle.ErrorOracle as error:
+            log.warning("Planilla Visec: no se pudo leer el ERP para la propuesta: %s", error)
+            del_erp = {}
+            avisos_entrada = [*avisos_entrada, f"No se pudo leer el ERP ({error}): "
+                              "esos CTG van con los datos de ARCA."]
+        entradas += [(ctg, dict(del_erp.get(ctg, {}))) for ctg in elegidos]
+
     if not entradas:
         return plantillas.TemplateResponse(
             request, formulario,
@@ -577,15 +596,103 @@ async def _generar_planilla(request: Request, usuario: dict, ctgs: str,
     purgar_todo()
 
     nombre = ""
+    marcadas = 0
     if filas:
         nombre = f"visec_cpe_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:6]}.xlsx"
         escribir(filas, SALIDA_DIR / nombre)
+        # Lo que salió en una planilla deja de proponerse. Si no se llega a
+        # subir a Visec, se desmarca desde el historial.
+        marcadas = visec_planilla.marcar([f.ctg for f in filas], tipo_planilla, True,
+                                         _quien(usuario), f"planilla {nombre}")
 
     return plantillas.TemplateResponse(
         request, "resultado.html",
         _contexto(request, usuario, **seccion, filas=filas, fallidos=fallidos,
-                  avisos_entrada=avisos_entrada, archivo=nombre, egreso=tipo == EGRESO),
+                  avisos_entrada=avisos_entrada, archivo=nombre, egreso=tipo == EGRESO,
+                  marcadas=marcadas),
     )
+
+
+def _quien(usuario: dict) -> str:
+    return usuario.get("email") or usuario.get("name") or "?"
+
+
+# ---------------------------------------------------------------------------
+# Propuesta de CTG sin informar, marcas e historial (planilla manual)
+# ---------------------------------------------------------------------------
+
+def _tipo_planilla(tipo: str) -> str:
+    if tipo not in visec_planilla.TIPOS:
+        raise HTTPException(status_code=400, detail="Tipo inválido")
+    return tipo
+
+
+def _volver(tipo: str) -> str:
+    return "/egresos" if tipo == visec_planilla.EGRESOS else "/"
+
+
+@app.get("/visec/propuestos", response_class=HTMLResponse)
+async def propuestos_visec(request: Request, tipo: str = visec_planilla.INGRESOS):
+    """Fragmento con los CTG del ERP sin informar. Lo pide la página con JS,
+    así la consulta a Oracle no demora la carga del formulario."""
+    usuario = usuario_de(request)
+    if not usuario:
+        raise HTTPException(status_code=401, detail="Sesión no válida")
+    tipo = _tipo_planilla(tipo)
+    error, filas = "", []
+    datos_corte = visec_planilla.corte(tipo)
+    if not config.oracle_listo:
+        error = "El ERP (Oracle) no está configurado: no se pueden proponer CTG."
+    elif datos_corte:
+        try:
+            filas = await asyncio.to_thread(visec_planilla.propuestos, tipo)
+        except oracle.ErrorOracle as e:
+            error = f"No se pudo leer el ERP: {e}"
+    return plantillas.TemplateResponse(
+        request, "_propuestos.html",
+        _contexto(request, usuario, tipo=tipo, filas=filas, error=error, corte=datos_corte,
+                  volver=_volver(tipo), especies=config.visec_api_especies))
+
+
+@app.post("/visec/marcar")
+async def marcar_visec(request: Request):
+    usuario = usuario_de(request)
+    if not usuario:
+        raise HTTPException(status_code=401, detail="Sesión no válida")
+    formulario = await request.form()
+    tipo = _tipo_planilla(str(formulario.get("tipo", "")))
+    informada = formulario.get("accion") == "informada"
+    ctgs = [str(c) for c in formulario.getlist("sel")]
+    # Desde el historial también se pueden pegar CTG a mano.
+    ctgs += CTG.findall(str(formulario.get("ctgs", "")))
+    cuantos = visec_planilla.marcar(ctgs, tipo, informada, _quien(usuario))
+    que = "informados" if informada else "no informados"
+    destino = str(formulario.get("volver", "")) or _volver(tipo)
+    if destino not in ("/", "/egresos", "/visec/historial"):
+        destino = _volver(tipo)
+    return RedirectResponse(f"{destino}?marcados={cuantos}&que={que}", status_code=303)
+
+
+@app.post("/visec/corte")
+def corte_visec(request: Request, tipo: str = Form(""), confirmo: str = Form("")):
+    """Solo administradores: da por informado todo lo anterior a ahora."""
+    usuario = _solo_admin(request)
+    tipo = _tipo_planilla(tipo)
+    if confirmo != "si":
+        return RedirectResponse(f"{_volver(tipo)}?corte=falta_confirmar", status_code=303)
+    visec_planilla.fijar_corte(tipo, _quien(usuario))
+    return RedirectResponse(f"{_volver(tipo)}?corte=ok", status_code=303)
+
+
+@app.get("/visec/historial", response_class=HTMLResponse)
+def historial_visec(request: Request):
+    usuario = _con_sesion(request)
+    if isinstance(usuario, RedirectResponse):
+        return usuario
+    return plantillas.TemplateResponse(
+        request, "historial_visec.html",
+        _contexto(request, usuario, eventos=visec_planilla.historial(),
+                  cortes={t: visec_planilla.corte(t) for t in visec_planilla.TIPOS}))
 
 
 CONSULTA_INGRESOS = BASE_DIR / "consultas" / "ingresos_erp.sql"

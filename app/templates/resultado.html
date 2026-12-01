@@ -32,6 +32,13 @@
       <a class="rv-btn rv-btn--primario" href="/descargar/{{ archivo }}">Descargar el XLSX para Visec{% if egreso %} (egresos){% endif %}</a>
       <a class="rv-btn rv-btn--secundario" href="{{ volver }}">Hacer otra tanda</a>
     </div>
+    {% if marcadas %}
+      <p class="rv-meta">
+        Los {{ marcadas }} CTG de la planilla quedaron marcados como informados y dejan de
+        proponerse. Si no la subís a Visec, desmarcalos desde el
+        <a href="/visec/historial">historial</a>.
+      </p>
+    {% endif %}
     {% if filas | selectattr('avisos') | list %}
       <p class="rv-nota rv-nota--info">
         Revisá los avisos de abajo antes de subirlo: el archivo se genera igual,

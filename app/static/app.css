@@ -397,3 +397,6 @@ textarea.rv-input { resize: vertical; min-height: 130px; line-height: 1.5; }
 .ic-confirmar input { width: 18px; height: 18px; accent-color: var(--rv-bordo); }
 
 .ic-titulo-acciones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+/* Título de tarjeta con un enlace a la derecha (propuesta de CTG). */
+.ic-titulo-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
