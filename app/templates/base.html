@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/rivara-ui.css?v={{ version_estaticos }}">
   <link rel="stylesheet" href="/static/app.css?v={{ version_estaticos }}">
 </head>
-<body>
+<body{% if modo == 'operario' %} class="ic-operario"{% endif %}>
 {% set en_albor = seccion == 'albor' %}
 {% set en_bolsatech = seccion == 'bolsatech' %}
 {% set en_visec_api = seccion == 'visec_api' %}
@@ -45,12 +45,12 @@
       {% if en_bolsatech %}
       <span class="ic-hero-texto">
         <strong>Informar CPE a BolsaTech</strong>
-        <small>Las CPE de soja, para el muestreo de biotecnologías de SIBIO.</small>
+        <small class="ic-explica">Las CPE de soja, para el muestreo de biotecnologías de SIBIO.</small>
       </span>
       {% elif en_visec_api %}
       <span class="ic-hero-texto">
         <strong>Informar CPE a Visec por API</strong>
-        <small>Del ERP y ARCA directo a la API de trazabilidad de Visec, sin planilla.</small>
+        <small class="ic-explica">Del ERP y ARCA directo a la API de trazabilidad de Visec, sin planilla.</small>
       </span>
       <span class="ic-hero-cifras">
         <span><strong>{{ 'Producción' if visec_ambiente == 'prd' else 'Staging' }}</strong><small>Ambiente de Visec</small></span>
@@ -58,12 +58,12 @@
       {% elif en_albor %}
       <span class="ic-hero-texto">
         <strong>Importar CPE a Albor</strong>
-        <small>De los ingresos a planta del ERP a la planilla de cosechas de Albor.</small>
+        <small class="ic-explica">De los ingresos a planta del ERP a la planilla de cosechas de Albor.</small>
       </span>
       {% else %}
       <span class="ic-hero-texto">
         <strong>Informar CPE a Visec</strong>
-        <small>Las cartas de porte salen de ARCA; acá se arma el XLSX que pide Visec.</small>
+        <small class="ic-explica">Las cartas de porte salen de ARCA; acá se arma el XLSX que pide Visec.</small>
       </span>
       <span class="ic-hero-cifras">
         <span><strong>{{ entorno }}</strong><small>Entorno</small></span>

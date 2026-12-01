@@ -67,7 +67,7 @@
     sola vez, así que correrlo de más no duplica nada.
   </p>
 
-  <p class="rv-meta">
+  <p class="rv-meta ic-explica">
     {% if automatico %}
       La corrida automática está <strong>encendida</strong>: se repite cada
       {{ cada_horas }} horas y avisa por mail.
@@ -79,7 +79,7 @@
   </p>
 
   {% if automatico %}
-    <p class="rv-meta">
+    <p class="rv-meta ic-explica">
       {% if ultima_automatica %}
         Corrió sola por última vez el
         <strong>{{ ultima_automatica.momento.strftime('%d/%m/%Y %H:%M') }}</strong>
@@ -102,7 +102,7 @@
     </p>
   {% endif %}
 
-  <p class="rv-meta">
+  <p class="rv-meta ic-explica">
     {% if desde_cuando %}
       Busca desde <strong>{{ desde_cuando[0].strftime('%d/%m/%Y %H:%M') }}</strong>
       (según {{ desde_cuando[1] }}), hasta ahora.

@@ -400,3 +400,8 @@ textarea.rv-input { resize: vertical; min-height: 130px; line-height: 1.5; }
 
 /* Título de tarjeta con un enlace a la derecha (propuesta de CTG). */
 .ic-titulo-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Versión operario: sin textos de ayuda ni explicaciones, solo menú, botones,
+   tablas y los mensajes de error y de resultado. La versión admin los muestra. */
+.ic-operario .ic-ayuda,
+.ic-operario .ic-explica { display: none !important; }

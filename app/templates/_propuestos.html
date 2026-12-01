@@ -29,7 +29,7 @@
     <p class="rv-meta">La fecha de corte la fija un administrador.</p>
   {% endif %}
 {% else %}
-  <p class="rv-meta">
+  <p class="rv-meta ic-explica">
     Movimientos del ERP desde el <strong>{{ corte.hasta.strftime('%d/%m/%Y %H:%M') }}</strong>
     (especie {{ especies | join(', ') }}) que no salieron en una planilla ni se marcaron
     como informados.
@@ -68,7 +68,7 @@
             formaction="/visec/marcar" name="accion" value="informada">
       Marcar los tildados como informados
     </button>
-    <span class="rv-meta">{{ filas | length }} sin informar. Al generar la planilla quedan marcados solos.</span>
+    <span class="rv-meta">{{ filas | length }} sin informar<span class="ic-explica">. Al generar la planilla quedan marcados solos</span>.</span>
   </div>
   {% else %}
     <p class="rv-nota rv-nota--ok">No hay {{ tipo }} sin informar.</p>
