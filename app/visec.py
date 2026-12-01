@@ -301,6 +301,33 @@ def _armar_egreso(consulta: Consulta, propios: dict[str, str]) -> Fila:
 # Escritura del XLSX
 # ---------------------------------------------------------------------------
 
+# Columnas que en la plantilla son "General" pero no son números: el CTG
+# asignado lleva el cero adelante (12 dígitos), el número de CPE lleva guion y
+# el RENSPA puntos y barra. Como número, Excel les cambiaría el valor.
+TEXTO_AUNQUE_GENERAL = {"Número CPE", "Número RENSPA", "Número CTG Asignado"}
+
+
+def _valor_celda(columna: str, texto: str, formato: str) -> Any:
+    """El valor con el tipo que espera la celda de la plantilla de Visec:
+    fecha real en las columnas de fecha, número en las de número, y texto en
+    las de texto ('@') o en las que no son números."""
+    texto = (texto or "").strip()
+    if not texto:
+        return None
+    if formato == "@" or columna in TEXTO_AUNQUE_GENERAL:
+        return texto
+    if "yy" in formato:   # columnas de fecha
+        for patron in (config.formato_fecha_hora, config.formato_fecha, "%d/%m/%Y %H:%M:%S", "%d/%m/%Y"):
+            try:
+                return datetime.strptime(texto, patron)
+            except ValueError:
+                continue
+        return texto
+    if texto.isdigit():
+        return int(texto)
+    return texto
+
+
 def texto_tabulado(filas: list[Fila]) -> str:
     """Las filas separadas por tabulación, sin encabezado: para copiar y pegar
     en la planilla de Visec desde la fila 2. Mismo orden de columnas y mismos
@@ -332,15 +359,17 @@ def escribir(filas: list[Fila], destino: Path) -> Path:
             f"{COLUMNAS}\nEncontrado:\n{encabezados}"
         )
 
+    # El formato de cada columna es el de la primera fila de datos de la
+    # plantilla de Visec (la fila 2), no el del encabezado: el encabezado es todo
+    # texto, pero las filas esperan fechas, números y texto según la columna. Si
+    # todo va como texto, el importador de la web de Visec rechaza las celdas.
+    formatos = [hoja.cell(2, i + 1).number_format for i in range(len(COLUMNAS))]
     if hoja.max_row > 1:
         hoja.delete_rows(2, hoja.max_row - 1)
 
-    # Todas las columnas de la plantilla son de texto ('@'): si se escriben como
-    # número, Excel se come los ceros a la izquierda de los CUIT y los CTG.
-    formatos = [hoja.cell(1, i + 1).number_format for i in range(len(COLUMNAS))]
     for numero_fila, fila in enumerate(filas, start=2):
         for i, columna in enumerate(COLUMNAS):
-            celda = hoja.cell(numero_fila, i + 1, fila.valores[columna] or None)
+            celda = hoja.cell(numero_fila, i + 1, _valor_celda(columna, fila.valores[columna], formatos[i]))
             celda.number_format = formatos[i]
 
     destino.parent.mkdir(parents=True, exist_ok=True)

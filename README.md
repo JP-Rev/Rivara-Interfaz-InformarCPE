@@ -1115,12 +1115,26 @@ acota, nunca la estira hacia atrás. Fuera de la cosecha de soja es normal que
 encuentre 0 ingresos. Para mandar una cosecha entera, *Correr ahora* con
 *Desde/Hasta*.
 
-## TXT tabulado (para pegar en la planilla de Visec)
+## Formato de las celdas del XLSX
 
-En la **versión operario** la planilla de Visec sale **solo como TXT**: el
-botón del XLSX no aparece y `/descargar/visec_cpe_*.xlsx` contesta 403. El
-XLSX tiene formatos que no coinciden con los de la planilla que da Visec. La
-versión admin ve los dos. Albor no cambia.
+Cada columna sale con el **formato y el tipo de dato de la primera fila de
+datos de la plantilla de Visec** (la fila 2), no del encabezado: el encabezado
+es todo texto, pero el importador de la web de Visec espera fechas, números y
+texto según la columna, y rechazaba la planilla cuando iba todo como texto.
+
+| Columnas | Formato en la plantilla | Se escribe como |
+|---|---|---|
+| Fecha y Hora Movimiento | `dd/mm/yyyy hh:mm:ss` | fecha y hora |
+| Fecha CPE | `dd/mm/yyyy` | fecha |
+| Número CTG, Campaña | `@` (texto) | texto (`010131631618`, `25/26`) |
+| Número RUCA Destino, Peso Neto Carga, Descarga por UP, Ingreso Stock | `0` | número |
+| CUIT, RUCA Origen, Código Producto, Carga por UP, Último Almacenamiento, Tipo Movimiento | General | número |
+| Número CPE, RENSPA, Número CTG Asignado | General | texto: tienen guion, puntos o el cero adelante |
+
+La plantilla (`app/plantilla_visec.xlsx`) es la que entrega Visec, sin
+cambios. Si la cambian, el formato de cada columna se toma solo de la nueva.
+
+## TXT tabulado (para pegar en la planilla de Visec)
 
 Junto al XLSX, la pantalla de resultado ofrece **Descargar TXT tabulado** y
 **Copiar las filas**: los mismos valores, en el mismo orden de columnas, sin
