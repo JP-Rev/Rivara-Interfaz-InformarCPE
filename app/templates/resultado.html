@@ -29,8 +29,13 @@
 
   {% if archivo %}
     <div class="ic-acciones">
+      {# En la versión operario solo el TXT: el XLSX trae formatos que no
+         coinciden con la planilla de Visec. #}
+      {% if modo != 'operario' %}
       <a class="rv-btn rv-btn--primario" href="/descargar/{{ archivo }}">Descargar el XLSX para Visec{% if egreso %} (egresos){% endif %}</a>
-      <a class="rv-btn rv-btn--secundario" href="/descargar/{{ archivo | replace('.xlsx', '.txt') }}">Descargar TXT tabulado</a>
+      {% endif %}
+      <a class="rv-btn {{ 'rv-btn--primario' if modo == 'operario' else 'rv-btn--secundario' }}"
+         href="/descargar/{{ archivo | replace('.xlsx', '.txt') }}">Descargar TXT tabulado{% if egreso %} (egresos){% endif %}</a>
       <button class="rv-btn rv-btn--secundario" type="button" id="copiar-filas">Copiar las filas</button>
       <a class="rv-btn rv-btn--fantasma" href="{{ volver }}">Hacer otra tanda</a>
     </div>

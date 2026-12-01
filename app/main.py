@@ -1605,6 +1605,11 @@ def descargar(request: Request, nombre: str):
     # El nombre lo genera la app, pero igual se valida: viene por la URL.
     if not re.fullmatch(r"(visec_cpe_[0-9_a-f]+\.(xlsx|txt))|(albor_cosecha_[0-9_a-f]+\.xlsx)", nombre):
         raise HTTPException(status_code=400, detail="Nombre de archivo inválido")
+    # Versión operario: la planilla de Visec solo en TXT (el XLSX tiene formatos
+    # que no coinciden con los de Visec). Albor sigue en XLSX.
+    if nombre.startswith("visec_cpe_") and nombre.endswith(".xlsx") \
+            and modo_de(request, usuario_de(request)) == "operario":
+        raise HTTPException(status_code=403, detail="En la versión operario la planilla se baja como TXT")
     ruta = SALIDA_DIR / nombre
     if not ruta.is_file():
         raise HTTPException(status_code=404, detail="El archivo ya no está disponible")

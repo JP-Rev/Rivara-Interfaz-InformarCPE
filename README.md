@@ -1117,6 +1117,11 @@ encuentre 0 ingresos. Para mandar una cosecha entera, *Correr ahora* con
 
 ## TXT tabulado (para pegar en la planilla de Visec)
 
+En la **versión operario** la planilla de Visec sale **solo como TXT**: el
+botón del XLSX no aparece y `/descargar/visec_cpe_*.xlsx` contesta 403. El
+XLSX tiene formatos que no coinciden con los de la planilla que da Visec. La
+versión admin ve los dos. Albor no cambia.
+
 Junto al XLSX, la pantalla de resultado ofrece **Descargar TXT tabulado** y
 **Copiar las filas**: los mismos valores, en el mismo orden de columnas, sin
 encabezado y separados por tabulación. Se pegan en la planilla que da Visec

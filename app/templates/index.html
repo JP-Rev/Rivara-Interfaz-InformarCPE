@@ -72,7 +72,7 @@
 
   <div class="ic-acciones">
     <button class="rv-btn rv-btn--primario" type="submit" id="enviar">
-      Consultar ARCA y generar el XLSX
+      Consultar ARCA y generar {{ 'el TXT' if modo == 'operario' else 'el XLSX' }}
     </button>
     <button class="rv-btn rv-btn--secundario" type="button" id="manual"
             aria-controls="campo-manual" aria-expanded="{{ 'true' if ctgs else 'false' }}">
