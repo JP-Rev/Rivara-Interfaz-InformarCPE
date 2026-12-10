@@ -1038,6 +1038,7 @@ TITULOS_CATALOGO = {
     "cultivo": "Cultivos", "deposito": "Depósitos", "destino": "Destinos",
     "transportista": "Transportistas", "chofer": "Choferes", "flete": "Tipos de flete",
     "pais": "Países", "provincia": "Provincias", "partido": "Partidos (lista de la plantilla)",
+    "comprobante": "Tipos de comprobante",
 }
 LIMITE_CATALOGO = 200
 

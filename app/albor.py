@@ -47,8 +47,10 @@ SOLO_CODIGO = os.getenv("ALBOR_SOLO_CODIGO", "1") != "0"   # "02836" o "02836 - 
 SEPARADOR_DECIMAL = os.getenv("ALBOR_SEPARADOR_DECIMAL", ",")
 FORMATO_FECHA = os.getenv("ALBOR_FORMATO_FECHA", "%d/%m/%Y")
 TIPO_FLETE = os.getenv("ALBOR_TIPO_FLETE", "T")             # T Tercero, I Interno
-# Código tipo de comprobante (columna A): siempre M, manual.
-TIPO_COMPROBANTE = os.getenv("ALBOR_TIPO_COMPROBANTE", "M")
+# Código tipo de comprobante (columna A). La plantilla trae la lista: COSI
+# (Cosecha Importar), COS_VEI (Cosecha y Venta Directa) y COS_VTAI (Venta).
+# Los ingresos a planta de cosecha propia son COSI.
+TIPO_COMPROBANTE = os.getenv("ALBOR_TIPO_COMPROBANTE", "COSI").strip()
 # El número de ticket del ERP no sirve en Albor, así que se numera aparte,
 # arrancando arriba de este valor para no pisar los que ya existen.
 TICKET_DESDE = int(os.getenv("ALBOR_TICKET_DESDE", "1000000"))
@@ -64,6 +66,7 @@ LISTAS = {
     "transportista": "Código transportista",
     "chofer": "Chofer (CUIT)",
     "flete": "Tipo de Flete",
+    "comprobante": "Código tipo de comprobante",
     # Procedencia: de dónde sale el grano, por campo del ERP.
     "pais": "Código país",
     "provincia": "Código provincia",
@@ -970,6 +973,13 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
         fila.errores.append("Falta la fecha de carga")
 
     campana = _campana(ingreso["cosecha"])
+
+    # El tipo de comprobante tiene que estar en la lista de la plantilla (las
+    # plantillas viejas no la traían: ahí no se puede controlar).
+    comprobantes = listas.get("comprobante", [])
+    if comprobantes and TIPO_COMPROBANTE not in {codigo(c) for c in comprobantes}:
+        fila.errores.append(f"El tipo de comprobante {TIPO_COMPROBANTE} (ALBOR_TIPO_COMPROBANTE) no está en "
+                            f"la lista de Albor: {', '.join(comprobantes)}")
 
     # Número de carta de porte: el de la CPE en el ERP (IPL_SUCURSAL_INTERNA_CPE
     # + IPL_NUMERO_INTERNO_CPE), no el CTG. Albor los pide en dos columnas.

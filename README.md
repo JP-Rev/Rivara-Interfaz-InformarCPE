@@ -508,7 +508,7 @@ ticket y no se duplica nada.
 | % Humedad Destino | `IPL_HUMEDAD` |
 | Código transportista | `IPL_NOMBRE_EMPRESA_TRANSPORTE`, buscado en la lista de Albor |
 | Chofer (CUIT) | `IPL_CAMIONERO` cruzado con `ENTIDADES` |
-| Código tipo de comprobante | `M` (manual), siempre |
+| Código tipo de comprobante | `COSI` (Cosecha Importar), o `ALBOR_TIPO_COMPROBANTE`; se controla contra la lista de la plantilla |
 | Tipo CPE | `E` |
 | Sucursal CPE / Carta de Porte | `IPL_SUCURSAL_INTERNA_CPE` / `IPL_NUMERO_INTERNO_CPE` (el número de la carta de porte, no el CTG) |
 | CTG | `IPL_CTG` |
