@@ -642,17 +642,23 @@ def _transportista(nombre: str, lista: list[str]) -> str:
     return ""
 
 
-def _chofer(documento: str, lista: list[str]) -> str:
-    """El DNI de SoftCereal dentro del CUIT de la lista de Albor:
-    'OTTONELLO MARCOS (20-36272819-4)' -> '20-36272819-4'."""
-    dni = re.sub(r"\D", "", documento)
-    if not dni:
-        return ""
+def _chofer(cuit: str, documento: str, lista: list[str]) -> str:
+    """La entrada de la lista de choferes de Albor (hoja Referencias, columna
+    "Chofer (CUIT)") tal cual está: 'PALACIOS ERNESTO (20-20522336-4)'. Se busca
+    por el CUIT del ERP y, si no viene (el Excel de SoftCereal trae solo el
+    DNI), por el DNI dentro del CUIT. '' si el chofer no está en Albor."""
+    cuit_digitos = re.sub(r"\D", "", cuit or "")
+    dni = re.sub(r"\D", "", documento or "").lstrip("0")
+    por_dni = ""
     for opcion in lista:
         m = re.search(r"\((\d{2})-?(\d{7,8})-?(\d)\)\s*$", opcion)
-        if m and m.group(2).lstrip("0") == dni.lstrip("0"):
-            return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
-    return ""
+        if not m:
+            continue
+        if len(cuit_digitos) == 11 and "".join(m.groups()) == cuit_digitos:
+            return opcion
+        if dni and not por_dni and m.group(2).lstrip("0") == dni:
+            por_dni = opcion
+    return por_dni
 
 
 # ---------------------------------------------------------------------------
@@ -988,15 +994,17 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
     if not numero_cpe:
         fila.errores.append("Falta el número de carta de porte en el ERP")
 
-    # El CUIT del chofer sale del ERP cuando se consulta Oracle; desde el Excel
-    # de SoftCereal solo viene el DNI y hay que buscarlo en la lista de Albor.
-    chofer = _cuit(ingreso.get("cuit_chofer", "")) or _chofer(
-        ingreso.get("chofer_dni") or ingreso.get("chofer", ""), listas["chofer"])
+    # El chofer va como está en la lista de Albor ("NOMBRE (CUIT)"): se busca
+    # por el CUIT que trae el ERP o, desde el Excel de SoftCereal, por el DNI.
+    chofer = _chofer(ingreso.get("cuit_chofer", ""),
+                     ingreso.get("chofer_dni") or ingreso.get("chofer", ""), listas["chofer"])
     transportista = _transportista(ingreso.get("transportista", ""), listas["transportista"])
     if ingreso.get("transportista") and not transportista:
         fila.avisos.append(f"Transportista sin código en Albor: {ingreso['transportista']}")
-    if ingreso.get("chofer") and not chofer:
-        fila.avisos.append(f"Chofer sin CUIT en Albor: {ingreso['chofer']}")
+    if (ingreso.get("chofer") or ingreso.get("cuit_chofer")) and not chofer:
+        cuit_erp = _cuit(ingreso.get("cuit_chofer", ""))
+        fila.avisos.append(f"Chofer que no está en la lista de Albor: {ingreso.get('chofer') or ''}"
+                           f"{f' ({cuit_erp})' if cuit_erp else ''}")
 
     observaciones = " · ".join(p for p in (
         f"{ingreso.get('sociedad') or 'SoftCereal'} ingreso {ingreso['ingreso']}" if ingreso.get("ingreso") else "",
@@ -1032,7 +1040,7 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
         "Tipo de Flete": TIPO_FLETE,
         "Chofer (CUIT)": chofer,
         "Código transportista": _valor_lista(transportista) if transportista else "",
-        "Tipo CPE": "E",
+        "Tipo CPE": "M",
         "Sucursal CPE": sucursal_cpe,
         "Carta de Porte": numero_cpe,
         "Flete Corto": "No",

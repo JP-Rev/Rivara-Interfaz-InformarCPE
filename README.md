@@ -507,9 +507,9 @@ ticket y no se duplica nada.
 | Peso Origen y Destino Bruto / Tara / Neto | `IPL_PESO_BRUTO_RECONOCIDO`, `IPL_TARA` (origen = destino) |
 | % Humedad Destino | `IPL_HUMEDAD` |
 | Código transportista | `IPL_NOMBRE_EMPRESA_TRANSPORTE`, buscado en la lista de Albor |
-| Chofer (CUIT) | `IPL_CAMIONERO` cruzado con `ENTIDADES` |
+| Chofer (CUIT) | la entrada de la lista de Albor (`PALACIOS ERNESTO (20-20522336-4)`) con el CUIT de `IPL_CAMIONERO` cruzado con `ENTIDADES`; desde SoftCereal, por DNI |
 | Código tipo de comprobante | `COSI` (Cosecha Importar), o `ALBOR_TIPO_COMPROBANTE`; se controla contra la lista de la plantilla |
-| Tipo CPE | `E` |
+| Tipo CPE | `M`, siempre |
 | Sucursal CPE / Carta de Porte | `IPL_SUCURSAL_INTERNA_CPE` / `IPL_NUMERO_INTERNO_CPE` (el número de la carta de porte, no el CTG) |
 | CTG | `IPL_CTG` |
 | Código país / provincia / partido / localidad procedencia | `AR` / equivalencia por campo |
