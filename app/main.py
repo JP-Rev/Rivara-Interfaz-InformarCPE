@@ -1074,10 +1074,21 @@ def ver_catalogos(request: Request, lista: str = "localidades", q: str = ""):
         base = set((refs_crudas or {}).get("listas", {}).get(lista, []))
         cambios = albor_catalogos.extras().get(lista, {})
         quitados = [v for v in cambios.get("quitados", []) if coincide(v)]
-        elegidas = [{"valor": v, "agregado": v not in base} for v in listas.get(lista, []) if coincide(v)]
+        agregados = set(cambios.get("agregados", []))
+        if lista == "cultivo":
+            # Todos los que conoce la app: los de la exportación de Albor
+            # (pantalla Cultivos), los de la plantilla y los agregados a mano.
+            cargados = {f"{c['codigo']} - {c['nombre']}" for c in albor.cultivos_cargados()}
+            valores = albor.lista_cultivos(refs)
+        else:
+            cargados, valores = set(), listas.get(lista, [])
+        origen = lambda v: ("agregado a mano" if v in agregados else "exportación de Albor" if v in cargados
+                            else "plantilla" if v in base else "")
+        elegidas = [{"valor": v, "origen": origen(v), "agregado": v in agregados} for v in valores if coincide(v)]
         total, filas = len(elegidas), elegidas[:LIMITE_CATALOGO]
     conteos = {"localidades": len(albor_catalogos.localidades()), "partidos": len(partidos),
-               **{k: len(v) for k, v in listas.items() if k != "localidad"}}
+               **{k: len(v) for k, v in listas.items() if k != "localidad"},
+               "cultivo": len(albor.lista_cultivos(refs)) if refs else 0}
     return plantillas.TemplateResponse(
         request, "albor_catalogos.html",
         _contexto(request, usuario, seccion="albor", lista=lista, q=q, titulos=TITULOS_CATALOGO,

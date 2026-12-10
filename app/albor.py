@@ -425,12 +425,16 @@ def importar_cultivos(contenido: bytes) -> list[dict]:
 
 
 def lista_cultivos(refs: dict | None) -> list[str]:
-    """Las opciones de cultivo: primero las cargadas, después las de la plantilla."""
+    """Las opciones de cultivo: primero las cargadas (exportación de Albor),
+    después las de la plantilla y las agregadas a mano en Catálogos. Las
+    quitadas a mano no aparecen, vengan de donde vengan."""
+    from . import albor_catalogos
+    quitados = set(albor_catalogos.extras().get("cultivo", {}).get("quitados", []))
     cargados = cultivos_cargados()
     textos = [f"{c['codigo']} - {c['nombre']}" for c in cargados]
     vistos = {c["codigo"] for c in cargados}
     de_plantilla = (refs or {}).get("listas", {}).get("cultivo", [])
-    return textos + [c for c in de_plantilla if codigo(c) not in vistos]
+    return [t for t in textos + [c for c in de_plantilla if codigo(c) not in vistos] if t not in quitados]
 
 
 def especie_de_cultivo(codigo_cultivo: str) -> str:

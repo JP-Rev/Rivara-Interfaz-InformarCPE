@@ -453,6 +453,9 @@ casos son obligatorias: sin ellas la fila no entra en la planilla.
   Alvear, General Pico, Realicó y CABA) y se puede corregir.
 - **Las listas de la plantilla** (cultivos, depósitos, destinos,
   transportistas, choferes...): se les agregan o quitan entradas.
+- **Cultivos** muestra todos los que conoce la app, con su origen: los de la
+  exportación de Albor (pantalla *Cultivos*), los de la plantilla y los
+  agregados a mano. Lo que se quita deja de ofrecerse en las equivalencias.
 
 Todo se guarda en `/data/albor` (`localidades.json`, `partidos.json`,
 `catalogos.json`), aparte de la plantilla: volver a subirla no lo pisa.

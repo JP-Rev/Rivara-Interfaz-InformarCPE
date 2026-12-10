@@ -143,7 +143,7 @@
           {% for f in filas %}
           <tr>
             <td>{{ f.valor }}</td>
-            <td>{% if f.agregado %}<span class="rv-chip rv-chip--tint">agregado a mano</span>{% endif %}</td>
+            <td>{% if f.origen %}<span class="rv-chip {{ 'rv-chip--tint' if f.agregado else 'rv-chip--neutro' }}">{{ f.origen }}</span>{% endif %}</td>
             <td>
               <form method="post" action="/albor/catalogos/lista">
                 <input type="hidden" name="lista" value="{{ lista }}"><input type="hidden" name="q" value="{{ q }}">
