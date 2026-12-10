@@ -405,3 +405,7 @@ textarea.rv-input { resize: vertical; min-height: 130px; line-height: 1.5; }
    tablas y los mensajes de error y de resultado. La versión admin los muestra. */
 .ic-operario .ic-ayuda,
 .ic-operario .ic-explica { display: none !important; }
+
+/* Selector de catálogos de Albor. */
+.ic-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ic-chips .rv-chip { text-decoration: none; }

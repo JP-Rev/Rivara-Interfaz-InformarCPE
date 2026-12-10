@@ -427,19 +427,35 @@ planilla, con una sugerencia cuando hay una segura. Se revisan en
 
 ### Procedencia (país, provincia, partido y localidad)
 
-Albor pide de dónde sale el grano. Se completa **por campo del ERP**: cada
-campo está siempre en el mismo lugar, así que se confirma una vez y queda.
-Las tres (provincia, partido y localidad) son obligatorias: sin ellas la fila
-no entra en la planilla. El país va fijo (`AR`, o `ALBOR_PAIS`).
+Albor pide de dónde sale el grano. Va **por campo del ERP**: cada campo está
+siempre en el mismo lugar, así que se confirma una vez y queda. El país va fijo
+(`AR`, o `ALBOR_PAIS`).
 
-No se puede cruzar solo: los códigos de localidad de Albor son una numeración
-propia (no los de ONCCA) y tiene nombres repetidos con códigos distintos (hay
-cuatro «BRAGADO», cuatro «BARADERO»). La app propone Buenos Aires como
-provincia; el partido y la localidad se eligen de la lista (se escribe para
-buscar). Conviene usar siempre la misma localidad para el mismo lugar.
+Con el **catálogo de localidades de Albor** cargado (*Catálogos*, abajo), por
+campo solo se elige la **localidad**: el partido y la provincia salen solos. La
+localidad se **sugiere** por el código postal del campo en el ERP
+(`CAM_CODIGO_POSTAL`); hay que confirmarla, porque varias localidades comparten
+código postal y Albor repite nombres (hay cuatro «BRAGADO»).
 
-Las listas salen de la hoja *Referencias* de la plantilla. Si la plantilla se
-subió antes de este cambio, se releen solas: no hace falta subirla de nuevo.
+Sin el catálogo, se piden las tres (provincia, partido y localidad). En los dos
+casos son obligatorias: sin ellas la fila no entra en la planilla.
+
+### Catálogos (`/albor/catalogos`, solo administradores)
+
+- **Localidades:** se sube el Excel que exporta Albor (`ID_Localidad`,
+  `ID_Partido`, `Codigo`, `Nombre`, `Codigo_Postal`, `Codigo_Afip`) y después
+  se pueden agregar, corregir o quitar localidades.
+- **Partidos:** el catálogo trae el partido como un ID interno de Albor, que es
+  33 + la posición del partido en la lista de la plantilla (verificado con los
+  67 que trae). La provincia de cada partido se deduce (los «Sin Asignar» llevan
+  el número de su provincia; los que tienen nombre son de Buenos Aires salvo
+  Calamuchita, Rosario, San Lorenzo, Timbúes, Puerto Gral. San Martín, Punta
+  Alvear, General Pico, Realicó y CABA) y se puede corregir.
+- **Las listas de la plantilla** (cultivos, depósitos, destinos,
+  transportistas, choferes...): se les agregan o quitan entradas.
+
+Todo se guarda en `/data/albor` (`localidades.json`, `partidos.json`,
+`catalogos.json`), aparte de la plantilla: volver a subirla no lo pisa.
 
 ### Cultivos (`/albor/cultivos`)
 

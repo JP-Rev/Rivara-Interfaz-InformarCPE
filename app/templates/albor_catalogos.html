@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block titulo %}Catálogos de Albor{% endblock %}
+
+{% block titulo_pagina %}
+<div class="ic-titulo">
+  <h2>Catálogos de Albor</h2>
+  <a class="rv-btn rv-btn--fantasma" href="/albor/equivalencias">Equivalencias</a>
+  <a class="rv-btn rv-btn--fantasma" href="/albor">Volver</a>
+</div>
+{% endblock %}
+
+{% block contenido %}
+{% if ok %}<p class="rv-nota rv-nota--ok">{{ ok }}</p>{% endif %}
+{% if error %}<p class="rv-nota rv-nota--error">{{ error }}</p>{% endif %}
+{% if not hay_plantilla %}
+  <p class="rv-nota rv-nota--info">Todavía no se subió la plantilla de importación de Albor: los catálogos salen de ahí.</p>
+{% endif %}
+
+<div class="rv-card ic-tarjeta">
+  <p class="ic-ayuda">
+    Lo que se agrega, corrige o quita acá queda guardado aparte de la plantilla:
+    volver a subirla no lo pisa. Las localidades salen del catálogo de Albor; con
+    él cargado, al elegir la localidad de un campo el partido y la provincia salen solos.
+  </p>
+  <nav class="ic-chips" aria-label="Catálogos">
+    {% for clave, titulo in titulos.items() %}
+      <a class="rv-chip {{ 'rv-chip--tint' if clave == lista else 'rv-chip--neutro' }}"
+         href="/albor/catalogos?lista={{ clave }}">{{ titulo }} <span class="rv-num">{{ conteos.get(clave, 0) }}</span></a>
+    {% endfor %}
+  </nav>
+</div>
+
+{% if lista == 'localidades' %}
+<form class="rv-card ic-tarjeta" method="post" action="/albor/catalogos/localidades/subir" enctype="multipart/form-data">
+  <h3>Catálogo de localidades</h3>
+  <p class="ic-ayuda">
+    El Excel que exporta Albor (columnas ID_Localidad, ID_Partido, Codigo, Nombre,
+    Codigo_Postal, Codigo_Afip). Reemplaza las localidades cargadas; los partidos
+    ya corregidos a mano se mantienen.
+  </p>
+  <div class="ic-acciones">
+    <input class="rv-input" type="file" name="archivo" accept=".xlsx" required>
+    <button class="rv-btn rv-btn--secundario" type="submit">Subir el catálogo</button>
+  </div>
+</form>
+{% endif %}
+
+<div class="rv-card ic-tarjeta">
+  <h3>{{ titulos[lista] }}</h3>
+  <form method="get" action="/albor/catalogos" class="ic-acciones">
+    <input type="hidden" name="lista" value="{{ lista }}">
+    <input class="rv-input" type="search" name="q" value="{{ q }}" placeholder="Buscar por código, nombre{{ ' o código postal' if lista == 'localidades' else '' }}">
+    <button class="rv-btn rv-btn--secundario" type="submit">Buscar</button>
+    <span class="rv-meta">{{ total }} {{ 'resultado' if total == 1 else 'resultados' }}{% if total > limite %}, se muestran los primeros {{ limite }}: afiná la búsqueda{% endif %}</span>
+  </form>
+
+  {% if lista == 'localidades' %}
+    <datalist id="partidos-albor">
+      {% for id, d in partidos.items() %}<option value="{{ id }}">{{ d.partido }}</option>{% endfor %}
+    </datalist>
+    <div class="ic-tabla-scroll">
+      <table class="rv-tabla">
+        <thead><tr><th>Código</th><th>Nombre</th><th>Partido</th><th>Código postal</th><th></th></tr></thead>
+        <tbody>
+          {% for l in filas %}
+          <tr>
+            <td>
+              <form method="post" action="/albor/catalogos/localidad" id="loc-{{ loop.index }}"></form>
+              <input type="hidden" name="anterior" value="{{ l.codigo }}" form="loc-{{ loop.index }}">
+              <input type="hidden" name="q" value="{{ q }}" form="loc-{{ loop.index }}">
+              <input class="rv-input" name="codigo" value="{{ l.codigo }}" form="loc-{{ loop.index }}" aria-label="Código">
+            </td>
+            <td><input class="rv-input" name="nombre" value="{{ l.nombre }}" form="loc-{{ loop.index }}" aria-label="Nombre"></td>
+            <td>
+              <input class="rv-input" name="id_partido" value="{{ l.id_partido }}" list="partidos-albor"
+                     form="loc-{{ loop.index }}" aria-label="ID de partido">
+              <small class="rv-meta">{{ l.partido or 'partido sin cargar' }}</small>
+            </td>
+            <td><input class="rv-input" name="cp" value="{{ l.cp }}" form="loc-{{ loop.index }}" aria-label="Código postal"></td>
+            <td class="ic-acciones">
+              <button class="rv-btn rv-btn--secundario" type="submit" form="loc-{{ loop.index }}">Guardar</button>
+              <form method="post" action="/albor/catalogos/localidad/borrar">
+                <input type="hidden" name="codigo" value="{{ l.codigo }}"><input type="hidden" name="q" value="{{ q }}">
+                <button class="rv-btn rv-btn--fantasma" type="submit">Quitar</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5">{{ 'No hay localidades que coincidan.' if q else 'Todavía no se cargó el catálogo.' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post" action="/albor/catalogos/localidad" class="ic-fechas">
+      <input type="hidden" name="q" value="{{ q }}">
+      <label class="rv-campo"><span class="rv-label">Código</span><input class="rv-input" name="codigo" required></label>
+      <label class="rv-campo"><span class="rv-label">Nombre</span><input class="rv-input" name="nombre" required></label>
+      <label class="rv-campo"><span class="rv-label">ID de partido</span><input class="rv-input" name="id_partido" list="partidos-albor"></label>
+      <label class="rv-campo"><span class="rv-label">Código postal</span><input class="rv-input" name="cp"></label>
+      <div class="ic-acciones"><button class="rv-btn rv-btn--primario" type="submit">Agregar localidad</button></div>
+    </form>
+
+  {% elif lista == 'partidos' %}
+    <p class="ic-ayuda">
+      El catálogo de localidades trae el partido como un número interno de Albor.
+      Acá está a qué partido y provincia de la planilla corresponde cada uno.
+    </p>
+    <datalist id="lista-partidos">{% for p in lista_partidos %}<option value="{{ p }}"></option>{% endfor %}</datalist>
+    <datalist id="lista-provincias">{% for p in lista_provincias %}<option value="{{ p }}"></option>{% endfor %}</datalist>
+    <div class="ic-tabla-scroll">
+      <table class="rv-tabla">
+        <thead><tr><th>ID</th><th>Partido</th><th>Provincia</th><th></th></tr></thead>
+        <tbody>
+          {% for d in filas %}
+          <tr>
+            <td class="rv-num">{{ d.id }}
+              <form method="post" action="/albor/catalogos/partido" id="par-{{ d.id }}"></form>
+              <input type="hidden" name="id_partido" value="{{ d.id }}" form="par-{{ d.id }}">
+              <input type="hidden" name="q" value="{{ q }}" form="par-{{ d.id }}">
+            </td>
+            <td><input class="rv-input" name="partido" value="{{ d.partido }}" list="lista-partidos" form="par-{{ d.id }}" aria-label="Partido"></td>
+            <td><input class="rv-input" name="provincia" value="{{ d.provincia }}" list="lista-provincias" form="par-{{ d.id }}" aria-label="Provincia"></td>
+            <td><button class="rv-btn rv-btn--secundario" type="submit" form="par-{{ d.id }}">Guardar</button></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4">Se completan solos al subir el catálogo de localidades.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post" action="/albor/catalogos/partido" class="ic-fechas">
+      <label class="rv-campo"><span class="rv-label">ID</span><input class="rv-input" name="id_partido" required inputmode="numeric"></label>
+      <label class="rv-campo"><span class="rv-label">Partido</span><input class="rv-input" name="partido" list="lista-partidos" required></label>
+      <label class="rv-campo"><span class="rv-label">Provincia</span><input class="rv-input" name="provincia" list="lista-provincias" required></label>
+      <div class="ic-acciones"><button class="rv-btn rv-btn--primario" type="submit">Agregar partido</button></div>
+    </form>
+
+  {% else %}
+    <div class="ic-tabla-scroll">
+      <table class="rv-tabla">
+        <thead><tr><th>En Albor</th><th></th><th></th></tr></thead>
+        <tbody>
+          {% for f in filas %}
+          <tr>
+            <td>{{ f.valor }}</td>
+            <td>{% if f.agregado %}<span class="rv-chip rv-chip--tint">agregado a mano</span>{% endif %}</td>
+            <td>
+              <form method="post" action="/albor/catalogos/lista">
+                <input type="hidden" name="lista" value="{{ lista }}"><input type="hidden" name="q" value="{{ q }}">
+                <input type="hidden" name="valor" value="{{ f.valor }}"><input type="hidden" name="accion" value="quitar">
+                <button class="rv-btn rv-btn--fantasma" type="submit">Quitar</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3">No hay nada que coincida.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post" action="/albor/catalogos/lista" class="ic-acciones">
+      <input type="hidden" name="lista" value="{{ lista }}"><input type="hidden" name="q" value="{{ q }}">
+      <input type="hidden" name="accion" value="agregar">
+      <input class="rv-input" name="valor" required placeholder="código - nombre, como en Albor (ej. PSA - Planta Alberti)">
+      <button class="rv-btn rv-btn--primario" type="submit">Agregar</button>
+    </form>
+    {% if quitados %}
+    <details class="ic-plegable">
+      <summary>Quitados a mano ({{ quitados | length }})</summary>
+      {% for v in quitados %}
+      <form method="post" action="/albor/catalogos/lista" class="ic-acciones">
+        <input type="hidden" name="lista" value="{{ lista }}"><input type="hidden" name="q" value="{{ q }}">
+        <input type="hidden" name="valor" value="{{ v }}"><input type="hidden" name="accion" value="agregar">
+        <span>{{ v }}</span><button class="rv-btn rv-btn--fantasma" type="submit">Volver a ponerlo</button>
+      </form>
+      {% endfor %}
+    </details>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

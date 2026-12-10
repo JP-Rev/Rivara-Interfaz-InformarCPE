@@ -5,6 +5,7 @@
 <div class="ic-titulo">
   <h2>{% if tanda %}Confirmá las equivalencias{% else %}Equivalencias guardadas{% endif %}</h2>
   <a class="rv-btn rv-btn--fantasma" href="/albor/cultivos">Cultivos</a>
+  {% if es_admin %}<a class="rv-btn rv-btn--fantasma" href="/albor/catalogos">Catálogos</a>{% endif %}
   <a class="rv-btn rv-btn--fantasma" href="/albor">Volver</a>
 </div>
 {% endblock %}

@@ -96,8 +96,9 @@ TIPOS_EQUIVALENCIA = [
     ("provincia", "Provincia de procedencia", "provincia", True, "Por campo del ERP."),
     ("partido", "Partido de procedencia", "partido", True, "Por campo del ERP."),
     ("localidad", "Localidad de procedencia", "localidad", True,
-     "Por campo del ERP. Albor tiene localidades repetidas con códigos distintos "
-     "(por ejemplo, varios «BRAGADO»): elegí la que corresponde y usá siempre la misma."),
+     "Por campo del ERP. Con el catálogo de localidades de Albor cargado, se sugiere "
+     "la del código postal del campo, y el partido y la provincia salen solos. Albor "
+     "repite nombres (hay varios «BRAGADO»): elegí la que corresponde y usá siempre la misma."),
     ("destino", "Destino", "destino", False, "Por planta del ERP."),
 ]
 
@@ -242,7 +243,9 @@ def guardar_plantilla(contenido: bytes) -> dict:
     return referencias
 
 
-def referencias() -> dict | None:
+def referencias(con_cambios: bool = True) -> dict | None:
+    """Las listas de la plantilla. Con `con_cambios`, además lo agregado o
+    quitado a mano y el catálogo de localidades (lo que usa la conversión)."""
     if not (PLANTILLA.is_file() and REFERENCIAS.is_file()):
         return None
     datos = json.loads(REFERENCIAS.read_text(encoding="utf-8"))
@@ -255,6 +258,11 @@ def referencias() -> dict | None:
             datos["listas"] = {clave: datos.get("listas", {}).get(clave, []) for clave in LISTAS}
             return datos
         _escribir_atomico(REFERENCIAS, json.dumps(datos, ensure_ascii=False).encode())
+    # Lo agregado o quitado a mano y el catálogo de localidades van encima de
+    # la plantilla: se aplican al leer, así subir otra plantilla no los pisa.
+    if con_cambios:
+        from . import albor_catalogos
+        datos["listas"] = albor_catalogos.aplicar(datos["listas"])
     return datos
 
 
@@ -747,6 +755,7 @@ def leer_oracle(filas: list[dict]) -> list[dict]:
             "cosecha": texto(fila.get("cosecha")),
             "especie": texto(fila.get("especie")) or texto(fila.get("especie_codigo")),
             "campo": texto(fila.get("campo")),
+            "campo_cp": texto(fila.get("campo_cp")),
             "lote": texto(fila.get("lote")),
             "planta_codigo": texto(fila.get("planta_codigo")),
             "planta": texto(fila.get("planta")),
@@ -868,10 +877,15 @@ def clave(tipo: str, ingreso: dict) -> str:
 def pendientes(ingresos: list[dict], refs: dict) -> dict[str, list[dict]]:
     """Las equivalencias que faltan confirmar, con su sugerencia.
     Las especies con nombre idéntico en Albor se guardan solas."""
+    from . import albor_catalogos
     guardadas = equivalencias()
     automaticas: dict[str, dict[str, str]] = {}
     faltan: dict[str, list[dict]] = {}
+    con_catalogo = albor_catalogos.hay_localidades()
+    cp_de_campo = {clave("localidad", i): i.get("campo_cp", "") for i in ingresos if i.get("campo_cp")}
     for tipo, *_ in TIPOS_EQUIVALENCIA:
+        if con_catalogo and tipo in ("provincia", "partido"):
+            continue   # salen de la localidad elegida
         conteo: dict[str, int] = {}
         for ingreso in ingresos:
             k = clave(tipo, ingreso)
@@ -879,6 +893,9 @@ def pendientes(ingresos: list[dict], refs: dict) -> dict[str, list[dict]]:
                 conteo[k] = conteo.get(k, 0) + 1
         for k, n in sorted(conteo.items()):
             sugerencia = sugerir(tipo, k, refs)
+            if tipo == "localidad" and con_catalogo:
+                candidatas = albor_catalogos.candidatas_por_cp(cp_de_campo.get(k))
+                sugerencia = albor_catalogos.texto_localidad(candidatas[0]) if candidatas else ""
             # La especie se guarda sola si el nombre coincide: no hay nada que
             # elegir. El campo no, aunque coincida: el mismo lote puede estar
             # cargado en Albor bajo otro campo, y eso solo lo sabe el usuario.
@@ -993,9 +1010,7 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
         "Código depósito destino": equivalente("deposito", True, "depósito destino"),
         "Código destino": equivalente("destino", False, "destino"),
         "Código país": _valor_lista(next((o for o in listas.get("pais", []) if codigo(o) == PAIS), PAIS)),
-        "Código provincia": equivalente("provincia", True, "provincia de procedencia"),
-        "Código partido": equivalente("partido", True, "partido de procedencia"),
-        "Código localidad procedencia": equivalente("localidad", True, "localidad de procedencia"),
+        **_procedencia(ingreso, equiv, fila),
         # Origen = destino, como lo carga hoy Albor: el productor no pesa en el campo.
         "Peso Origen Bruto": _texto_numero(bruto),
         "Peso Origen Tara": _texto_numero(tara),
@@ -1019,6 +1034,26 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
         "Obtener CTG": "No",
     })
     return fila
+
+
+def _procedencia(ingreso: dict, equiv: dict, fila: Fila) -> dict:
+    """Provincia, partido y localidad del campo. La localidad es una
+    equivalencia; provincia y partido, si no se confirmaron a mano, salen del
+    catálogo de localidades de Albor."""
+    from . import albor_catalogos
+    campo = clave("localidad", ingreso)
+    loc = valor_equivalencia(equiv, "localidad", campo)
+    partido_cat, provincia_cat = albor_catalogos.ubicacion(loc) if loc else ("", "")
+    partido = valor_equivalencia(equiv, "partido", campo) or partido_cat
+    provincia = valor_equivalencia(equiv, "provincia", campo) or provincia_cat
+    for valor, titulo in ((provincia, "provincia"), (partido, "partido"), (loc, "localidad")):
+        if not valor:
+            fila.errores.append(f"Falta la {titulo} de procedencia del campo: {campo or '(sin campo)'}")
+    return {
+        "Código provincia": _valor_lista(provincia) if provincia else "",
+        "Código partido": _valor_lista(partido) if partido else "",
+        "Código localidad procedencia": _valor_lista(loc) if loc else "",
+    }
 
 
 # Columnas de Albor que llena la conversión (las demás van vacías).

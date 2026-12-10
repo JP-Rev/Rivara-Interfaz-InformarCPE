@@ -30,6 +30,7 @@ from fastapi.templating import Jinja2Templates
 
 from .config import BASE_DIR, config
 from . import albor
+from . import albor_catalogos
 from . import oracle
 from . import bolsatech
 from . import visec_api
@@ -1025,6 +1026,123 @@ def formulario_filas(formulario) -> list[dict]:
         if m:
             filas.setdefault(m.group(1), {})[m.group(2)] = str(valor)
     return [filas[k] for k in sorted(filas, key=int)]
+
+
+# ---------------------------------------------------------------------------
+# Catálogos de Albor (solo administradores): localidades, partidos y listas
+# ---------------------------------------------------------------------------
+
+TITULOS_CATALOGO = {
+    "localidades": "Localidades", "partidos": "Partidos",
+    "campana": "Campañas", "especie": "Especies", "grano": "Tipos de grano",
+    "cultivo": "Cultivos", "deposito": "Depósitos", "destino": "Destinos",
+    "transportista": "Transportistas", "chofer": "Choferes", "flete": "Tipos de flete",
+    "pais": "Países", "provincia": "Provincias", "partido": "Partidos (lista de la plantilla)",
+}
+LIMITE_CATALOGO = 200
+
+
+def _ir_catalogo(lista: str, q: str = "", **mensaje) -> RedirectResponse:
+    from urllib.parse import urlencode
+    datos = {"lista": lista, "q": q, **{k: v for k, v in mensaje.items() if v}}
+    return RedirectResponse(f"/albor/catalogos?{urlencode(datos)}", status_code=303)
+
+
+@app.get("/albor/catalogos", response_class=HTMLResponse)
+def ver_catalogos(request: Request, lista: str = "localidades", q: str = ""):
+    usuario = _solo_admin(request)
+    if lista not in TITULOS_CATALOGO:
+        lista = "localidades"
+    refs_crudas = albor.referencias(con_cambios=False)
+    refs = albor.referencias()
+    listas = (refs or {}).get("listas", {})
+    buscado = albor._normalizar(q)
+    coincide = lambda *textos: not buscado or buscado in albor._normalizar(" ".join(str(t) for t in textos))
+    partidos = albor_catalogos.partidos()
+    filas, total, quitados = [], 0, []
+    if lista == "localidades":
+        todas = [dict(l, partido=partidos.get(l["id_partido"], {}).get("partido", ""))
+                 for l in albor_catalogos.localidades()]
+        elegidas = [l for l in todas if coincide(l["codigo"], l["nombre"], l["cp"], l["partido"])]
+        total, filas = len(elegidas), elegidas[:LIMITE_CATALOGO]
+    elif lista == "partidos":
+        filas = [dict(d, id=k) for k, d in sorted(partidos.items(), key=lambda x: int(x[0]) if x[0].isdigit() else 0)
+                 if coincide(k, d.get("partido"), d.get("provincia"))]
+        total = len(filas)
+    else:
+        base = set((refs_crudas or {}).get("listas", {}).get(lista, []))
+        cambios = albor_catalogos.extras().get(lista, {})
+        quitados = [v for v in cambios.get("quitados", []) if coincide(v)]
+        elegidas = [{"valor": v, "agregado": v not in base} for v in listas.get(lista, []) if coincide(v)]
+        total, filas = len(elegidas), elegidas[:LIMITE_CATALOGO]
+    conteos = {"localidades": len(albor_catalogos.localidades()), "partidos": len(partidos),
+               **{k: len(v) for k, v in listas.items() if k != "localidad"}}
+    return plantillas.TemplateResponse(
+        request, "albor_catalogos.html",
+        _contexto(request, usuario, seccion="albor", lista=lista, q=q, titulos=TITULOS_CATALOGO,
+                  filas=filas, total=total, limite=LIMITE_CATALOGO, quitados=quitados, conteos=conteos,
+                  hay_plantilla=refs is not None, partidos=partidos,
+                  lista_partidos=listas.get("partido", []), lista_provincias=listas.get("provincia", []),
+                  ok=request.query_params.get("ok"), error=request.query_params.get("error")))
+
+
+@app.post("/albor/catalogos/localidades/subir")
+async def subir_localidades(request: Request, archivo: UploadFile = File(...)):
+    _solo_admin(request)
+    refs = albor.referencias(con_cambios=False)
+    if not refs:
+        return _ir_catalogo("localidades", error="Primero subí la plantilla de importación de Albor.")
+    try:
+        n = await asyncio.to_thread(albor_catalogos.importar_localidades, await archivo.read(),
+                                    refs["listas"].get("partido", []), refs["listas"].get("provincia", []))
+    except albor.ErrorArchivo as e:
+        return _ir_catalogo("localidades", error=str(e))
+    return _ir_catalogo("localidades", ok=f"Catálogo cargado: {n} localidades.")
+
+
+@app.post("/albor/catalogos/localidad")
+def guardar_localidad_catalogo(request: Request, codigo: str = Form(""), nombre: str = Form(""),
+                               id_partido: str = Form(""), cp: str = Form(""), anterior: str = Form(""),
+                               q: str = Form("")):
+    _solo_admin(request)
+    try:
+        albor_catalogos.guardar_localidad(codigo, nombre, id_partido, cp, anterior)
+    except albor.ErrorArchivo as e:
+        return _ir_catalogo("localidades", q, error=str(e))
+    return _ir_catalogo("localidades", q or codigo, ok=f"Localidad {codigo} - {nombre} guardada.")
+
+
+@app.post("/albor/catalogos/localidad/borrar")
+def borrar_localidad_catalogo(request: Request, codigo: str = Form(""), q: str = Form("")):
+    _solo_admin(request)
+    albor_catalogos.borrar_localidad(codigo)
+    return _ir_catalogo("localidades", q, ok=f"Localidad {codigo} quitada.")
+
+
+@app.post("/albor/catalogos/partido")
+def guardar_partido_catalogo(request: Request, id_partido: str = Form(""), partido: str = Form(""),
+                             provincia: str = Form(""), q: str = Form("")):
+    _solo_admin(request)
+    if not id_partido.strip().isdigit():
+        return _ir_catalogo("partidos", q, error="El ID de partido de Albor es un número.")
+    albor_catalogos.guardar_partido(id_partido, partido, provincia)
+    return _ir_catalogo("partidos", q, ok=f"Partido {id_partido} guardado.")
+
+
+@app.post("/albor/catalogos/lista")
+def cambiar_lista_catalogo(request: Request, lista: str = Form(""), valor: str = Form(""),
+                           accion: str = Form(""), q: str = Form("")):
+    _solo_admin(request)
+    if lista not in albor.LISTAS:
+        raise HTTPException(status_code=400, detail="Catálogo inválido")
+    try:
+        if accion == "quitar":
+            albor_catalogos.quitar(lista, valor)
+        else:
+            albor_catalogos.agregar(lista, valor)
+    except albor.ErrorArchivo as e:
+        return _ir_catalogo(lista, q, error=str(e))
+    return _ir_catalogo(lista, q, ok=f"{'Quitado' if accion == 'quitar' else 'Agregado'}: {valor}")
 
 
 @app.get("/albor/cultivos", response_class=HTMLResponse)
