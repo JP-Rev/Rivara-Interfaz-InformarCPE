@@ -492,13 +492,18 @@ ticket y no se duplica nada.
 | % Humedad Destino | `IPL_HUMEDAD` |
 | Código transportista | `IPL_NOMBRE_EMPRESA_TRANSPORTE`, buscado en la lista de Albor |
 | Chofer (CUIT) | `IPL_CAMIONERO` cruzado con `ENTIDADES` |
-| Tipo CPE / Carta de Porte / CTG | `E` / CTG / CTG |
+| Código tipo de comprobante | `M` (manual), siempre |
+| Tipo CPE | `E` |
+| Sucursal CPE / Carta de Porte | `IPL_SUCURSAL_INTERNA_CPE` / `IPL_NUMERO_INTERNO_CPE` (el número de la carta de porte, no el CTG) |
+| CTG | `IPL_CTG` |
+| Código país / provincia / partido / localidad procedencia | `AR` / equivalencia por campo |
 | Tipo de Flete, Flete Corto, Obtener CTG, Obtener COT | `T`, `No`, `No`, `No` |
 | Observaciones remitente | sociedad, número de ingreso y `IPL_OBSERVACIONES_CARGA` |
-| Código tipo de comprobante, Código socio y el resto | vacío |
+| Código socio y el resto | vacío |
 
-Una fila sin CTG válido, sin fecha, con tara mayor o igual al bruto o sin
-especie, cultivo o depósito queda afuera y se muestra. Un transportista o chofer
+Una fila sin CTG válido, sin fecha, sin número de carta de porte, con tara
+mayor o igual al bruto o sin especie, cultivo, depósito o procedencia queda
+afuera y se muestra. Un transportista o chofer
 que no está en Albor no frena la fila: va vacío y se avisa.
 
 ### Lo que ya está en Albor

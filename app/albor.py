@@ -47,6 +47,8 @@ SOLO_CODIGO = os.getenv("ALBOR_SOLO_CODIGO", "1") != "0"   # "02836" o "02836 - 
 SEPARADOR_DECIMAL = os.getenv("ALBOR_SEPARADOR_DECIMAL", ",")
 FORMATO_FECHA = os.getenv("ALBOR_FORMATO_FECHA", "%d/%m/%Y")
 TIPO_FLETE = os.getenv("ALBOR_TIPO_FLETE", "T")             # T Tercero, I Interno
+# Código tipo de comprobante (columna A): siempre M, manual.
+TIPO_COMPROBANTE = os.getenv("ALBOR_TIPO_COMPROBANTE", "M")
 # El número de ticket del ERP no sirve en Albor, así que se numera aparte,
 # arrancando arriba de este valor para no pisar los que ya existen.
 TICKET_DESDE = int(os.getenv("ALBOR_TICKET_DESDE", "1000000"))
@@ -952,6 +954,13 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
 
     campana = _campana(ingreso["cosecha"])
 
+    # Número de carta de porte: el de la CPE en el ERP (IPL_SUCURSAL_INTERNA_CPE
+    # + IPL_NUMERO_INTERNO_CPE), no el CTG. Albor los pide en dos columnas.
+    sucursal_cpe = re.sub(r"\D", "", ingreso.get("sucursal_cpe", "")).lstrip("0")
+    numero_cpe = re.sub(r"\D", "", ingreso.get("numero_cpe", "")).lstrip("0")
+    if not numero_cpe:
+        fila.errores.append("Falta el número de carta de porte en el ERP")
+
     # El CUIT del chofer sale del ERP cuando se consulta Oracle; desde el Excel
     # de SoftCereal solo viene el DNI y hay que buscarlo en la lista de Albor.
     chofer = _cuit(ingreso.get("cuit_chofer", "")) or _chofer(
@@ -973,6 +982,7 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
     especie_cultivo = especie_de_cultivo(codigo(cultivo)) if cultivo else ""
 
     v.update({
+        "Código tipo de comprobante": TIPO_COMPROBANTE,
         "Fecha": fecha,
         "Número de ticket": (ingreso.get("ticket") or "").replace(" ", "-"),
         "Código campaña": campana,
@@ -998,8 +1008,8 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
         "Chofer (CUIT)": chofer,
         "Código transportista": _valor_lista(transportista) if transportista else "",
         "Tipo CPE": "E",
-        # En Albor la carta de porte de una CPE es el número de CTG.
-        "Carta de Porte": ctg,
+        "Sucursal CPE": sucursal_cpe,
+        "Carta de Porte": numero_cpe,
         "Flete Corto": "No",
         "CTG": ctg,
         "Fecha Partida": fecha,
@@ -1013,12 +1023,12 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
 
 # Columnas de Albor que llena la conversión (las demás van vacías).
 COLUMNAS_USADAS = [
-    "Fecha", "Número de ticket", "Código campaña", "Código especie", "Tipo de Grano",
+    "Código tipo de comprobante", "Fecha", "Número de ticket", "Código campaña", "Código especie", "Tipo de Grano",
     "Código cultivo", "Código depósito destino", "Código destino",
     "Código país", "Código provincia", "Código partido", "Código localidad procedencia",
     "Peso Origen Bruto", "Peso Origen Tara", "Peso Origen Neto",
     "% Humedad Destino", "Peso Destino Bruto", "Peso Destino Tara", "Peso Destino Neto",
-    "Tipo de Flete", "Chofer (CUIT)", "Código transportista", "Tipo CPE",
+    "Tipo de Flete", "Chofer (CUIT)", "Código transportista", "Tipo CPE", "Sucursal CPE",
     "Carta de Porte", "Flete Corto", "CTG", "Fecha Partida",
     "Observaciones remitente", "Obtener COT", "Obtener CTG",
 ]
