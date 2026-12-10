@@ -425,6 +425,22 @@ Si al convertir aparece algo sin equivalencia, la app la pide antes de armar la
 planilla, con una sugerencia cuando hay una segura. Se revisan en
 **Equivalencias** (`/albor/equivalencias`).
 
+### Procedencia (país, provincia, partido y localidad)
+
+Albor pide de dónde sale el grano. Se completa **por campo del ERP**: cada
+campo está siempre en el mismo lugar, así que se confirma una vez y queda.
+Las tres (provincia, partido y localidad) son obligatorias: sin ellas la fila
+no entra en la planilla. El país va fijo (`AR`, o `ALBOR_PAIS`).
+
+No se puede cruzar solo: los códigos de localidad de Albor son una numeración
+propia (no los de ONCCA) y tiene nombres repetidos con códigos distintos (hay
+cuatro «BRAGADO», cuatro «BARADERO»). La app propone Buenos Aires como
+provincia; el partido y la localidad se eligen de la lista (se escribe para
+buscar). Conviene usar siempre la misma localidad para el mismo lugar.
+
+Las listas salen de la hoja *Referencias* de la plantilla. Si la plantilla se
+subió antes de este cambio, se releen solas: no hace falta subirla de nuevo.
+
 ### Cultivos (`/albor/cultivos`)
 
 La plantilla de importación trae **solo los cultivos de la campaña activa**, así

@@ -62,7 +62,16 @@ LISTAS = {
     "transportista": "Código transportista",
     "chofer": "Chofer (CUIT)",
     "flete": "Tipo de Flete",
+    # Procedencia: de dónde sale el grano, por campo del ERP.
+    "pais": "Código país",
+    "provincia": "Código provincia",
+    "partido": "Código partido",
+    "localidad": "Código localidad procedencia",
 }
+
+# País de procedencia: siempre Argentina. Se busca en la lista de Albor por si
+# el código cambia; si no está, va el código ISO.
+PAIS = os.getenv("ALBOR_PAIS", "AR").strip()
 
 # Equivalencias que se confirman a mano: (tipo, título, lista de Referencias, obligatoria)
 # Lo que se guarda para decir "acá no va nada", en las equivalencias que no
@@ -79,6 +88,14 @@ TIPOS_EQUIVALENCIA = [
      "lote, especie y campaña; fijate el campo, porque en Albor el mismo lote "
      "puede estar cargado bajo otro campo."),
     ("deposito", "Depósito destino", "deposito", True, "Por planta del ERP."),
+    # Procedencia por campo: cada campo está siempre en el mismo lugar. Albor
+    # no usa los códigos de ONCCA y repite nombres (hay cuatro "Bragado"),
+    # así que no se puede cruzar solo: se confirma una vez por campo.
+    ("provincia", "Provincia de procedencia", "provincia", True, "Por campo del ERP."),
+    ("partido", "Partido de procedencia", "partido", True, "Por campo del ERP."),
+    ("localidad", "Localidad de procedencia", "localidad", True,
+     "Por campo del ERP. Albor tiene localidades repetidas con códigos distintos "
+     "(por ejemplo, varios «BRAGADO»): elegí la que corresponde y usá siempre la misma."),
     ("destino", "Destino", "destino", False, "Por planta del ERP."),
 ]
 
@@ -226,7 +243,17 @@ def guardar_plantilla(contenido: bytes) -> dict:
 def referencias() -> dict | None:
     if not (PLANTILLA.is_file() and REFERENCIAS.is_file()):
         return None
-    return json.loads(REFERENCIAS.read_text(encoding="utf-8"))
+    datos = json.loads(REFERENCIAS.read_text(encoding="utf-8"))
+    if any(clave not in datos.get("listas", {}) for clave in LISTAS):
+        # Guardadas con una versión anterior, sin alguna lista (por ejemplo,
+        # las de procedencia): se releen de la plantilla que ya está subida.
+        try:
+            datos = leer_plantilla(PLANTILLA.read_bytes())
+        except ErrorArchivo:
+            datos["listas"] = {clave: datos.get("listas", {}).get(clave, []) for clave in LISTAS}
+            return datos
+        _escribir_atomico(REFERENCIAS, json.dumps(datos, ensure_ascii=False).encode())
+    return datos
 
 
 def _escribir_atomico(destino: Path, contenido: bytes) -> None:
@@ -475,6 +502,9 @@ def sugerir(tipo: str, clave: str, refs: dict) -> str:
         return _sugerir_cultivo(clave, lista_cultivos(refs))
     if tipo in ("deposito", "destino"):
         return _por_nombre(clave.split(" - ", 1)[-1], listas[tipo])
+    if tipo == "provincia":
+        # Los campos de Rivara están en Buenos Aires: se propone, y se confirma.
+        return next((o for o in listas.get("provincia", []) if _normalizar(o.split(" - ", 1)[-1]) == "buenos aires"), "")
     return ""
 
 
@@ -823,6 +853,9 @@ def clave(tipo: str, ingreso: dict) -> str:
         campo = (ingreso.get("campo") or "").strip()
         lote = (ingreso.get("lote") or "").strip()
         return f"{campo} | {lote} | {especie} | {_campana(ingreso.get('cosecha', ''))}"
+    if tipo in ("provincia", "partido", "localidad"):
+        # Por campo: el mismo campo siempre está en el mismo lugar.
+        return (ingreso.get("campo") or "").strip()
     # deposito y destino: el código de planta manda, la descripción es para leerlo
     codigo_planta = ingreso.get("planta_codigo") or ingreso.get("planta", "")
     descripcion = (ingreso.get("planta") or "").strip()
@@ -949,6 +982,10 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
         "Código cultivo": cultivo,
         "Código depósito destino": equivalente("deposito", True, "depósito destino"),
         "Código destino": equivalente("destino", False, "destino"),
+        "Código país": _valor_lista(next((o for o in listas.get("pais", []) if codigo(o) == PAIS), PAIS)),
+        "Código provincia": equivalente("provincia", True, "provincia de procedencia"),
+        "Código partido": equivalente("partido", True, "partido de procedencia"),
+        "Código localidad procedencia": equivalente("localidad", True, "localidad de procedencia"),
         # Origen = destino, como lo carga hoy Albor: el productor no pesa en el campo.
         "Peso Origen Bruto": _texto_numero(bruto),
         "Peso Origen Tara": _texto_numero(tara),
@@ -978,6 +1015,7 @@ def _armar(ingreso: dict, refs: dict, equiv: dict) -> Fila:
 COLUMNAS_USADAS = [
     "Fecha", "Número de ticket", "Código campaña", "Código especie", "Tipo de Grano",
     "Código cultivo", "Código depósito destino", "Código destino",
+    "Código país", "Código provincia", "Código partido", "Código localidad procedencia",
     "Peso Origen Bruto", "Peso Origen Tara", "Peso Origen Neto",
     "% Humedad Destino", "Peso Destino Bruto", "Peso Destino Tara", "Peso Destino Neto",
     "Tipo de Flete", "Chofer (CUIT)", "Código transportista", "Tipo CPE",
